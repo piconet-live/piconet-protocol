@@ -402,10 +402,10 @@ public sealed class QuickPlayRotationTests : IDisposable
     public void TheOfficialRotationLoads()
     {
         var rotation = Official();
-        // live's: eleven course cards (twelve with Random: the vote's two rows of six), one of them spicy, Overdrive three times as often as each other spicy option
+        // eleven course cards (twelve with Random: the vote's two rows of six), one of them spicy; Overdrive 1.5 times as often as each other spicy option (the owner, 2026-11-29: "Make Overdrive 1.5x"; live's 3 and 1)
         Assert.Equal((11, 1, 0.15, true), (rotation.Cards, rotation.SpicyCards, rotation.RandomSpicyChance, rotation.ShowLaps));
         Assert.Equal("Quick Play", rotation.Normal.Package.Name);
-        Assert.Equal([("Knockout", "KNOCKOUT", 1), ("Ghost race", "GHOST RACE", 1), ("Overdrive", "OVERDRIVE", 3), ("Death Race", "DEATH RACE", 1), ("Crown", "CROWN", 1)],
+        Assert.Equal([("Knockout", "KNOCKOUT", 2), ("Ghost race", "GHOST RACE", 2), ("Overdrive", "OVERDRIVE", 3), ("Death Race", "DEATH RACE", 2), ("Crown", "CROWN", 2)],
             rotation.Spicy.Select(s => (s.Mode.Package.Name, s.Mode.Package.Badge, s.Weight)));
         Assert.True(rotation.CpusAllowed);
     }
@@ -486,10 +486,10 @@ public sealed class QuickPlayRotationTests : IDisposable
         Assert.All(CourseTable.Courses, c => Assert.Equal(5, hosted.Laps(c.Course)));
     }
 
-    /// <summary>One spicy card a vote (live's rotation: six course cards and Random), one option of the five (Knockout,
+    /// <summary>One spicy card a vote, one option of the five (Knockout,
     /// Ghost race, Overdrive, Death Race, Crown) on a course of the pool (Death Race on one of its eleven), Overdrive at
-    /// weight 3 and the others at 1: over 3000 votes every option comes on every course it races, at every place, and
-    /// Overdrive is about three in seven of the spicy cards.</summary>
+    /// weight 3 and the others at 2 (the owner, 2026-11-29: Overdrive 1.5x): over 3000 votes every option comes on every course it races, at every place, and
+    /// Overdrive is about three in eleven of the spicy cards, each other about two in eleven.</summary>
     [Fact]
     public void TheOfficialVoteHasOneSpicyCardOnACourseOfThePool()
     {
@@ -536,7 +536,7 @@ public sealed class QuickPlayRotationTests : IDisposable
         {
             // every course of the pool; Death Race: every one of its eleven
             Assert.Equal(file == "death_race.fzmode" ? DeathRaceCourses : CoursePool.Default.Order(), seen.Order());
-            Assert.InRange(times[file] / (double)votes, file == "overdrive.fzmode" ? 0.39 : 0.11, file == "overdrive.fzmode" ? 0.47 : 0.18);   // 3/7, 1/7
+            Assert.InRange(times[file] / (double)votes, file == "overdrive.fzmode" ? 0.24 : 0.15, file == "overdrive.fzmode" ? 0.31 : 0.22);   // 3/11, 2/11
         }
     }
 
@@ -550,7 +550,7 @@ public sealed class QuickPlayRotationTests : IDisposable
         foreach (var name in new[] { "Knockout", "Ghost race", "Overdrive", "Death Race", "Crown" })
         {
             var share = draws.Count(d => d.Spicy && d.Mode.Package.Name == name) / (double)draws.Count(d => d.Spicy);
-            Assert.InRange(share, name == "Overdrive" ? 0.39 : 0.11, name == "Overdrive" ? 0.47 : 0.18);   // Overdrive at weight 3 (3/7), the others at 1 (1/7)
+            Assert.InRange(share, name == "Overdrive" ? 0.24 : 0.15, name == "Overdrive" ? 0.31 : 0.22);   // Overdrive at weight 3 (3/11), the others at 2 (2/11)
         }
         Assert.All(draws.Where(d => d.Spicy), d => Assert.True(d.Mode.Package.Name is "Knockout" or "Ghost race" or "Overdrive" or "Death Race" or "Crown"));
         Assert.All(draws.Where(d => d.Spicy), d => Assert.Contains(d.Course, CoursePool.Default));
