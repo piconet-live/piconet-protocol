@@ -131,9 +131,12 @@ public sealed record LobbyRules(IReadOnlyDictionary<string, int> Values,
 
 /// <summary>One custom lobby as the lobby browser lists it. Players: its members now; Capacity: its racers rule.
 /// Locked: joining asks for its password. Rules: its rules whole (<see cref="LobbyRules"/>). Stage: as
-/// <see cref="LobbyState.Stage"/> (nobody joins while it is starting or choosing).</summary>
+/// <see cref="LobbyState.Stage"/> (nobody joins while it is starting or choosing). Number: the lobby's number in the
+/// custom lobbies' series, as the server gave it at the lobby's creation (the lowest no other open custom lobby holds,
+/// 1 first; kept for its whole life, free again once it is removed: <see cref="LobbyView.Number"/>); null: a server
+/// from before.</summary>
 public sealed record LobbySummary(string Id, string Name, string HostName, int Players, int Capacity, bool Locked,
-    LobbyRules Rules, string Stage);
+    LobbyRules Rules, string Stage, int? Number = null);
 
 /// <summary>Custom lobbies' limits and the codes of their refusals (<see cref="ErrorMessage"/>).</summary>
 public static class CustomLobby
@@ -198,7 +201,9 @@ public sealed record BrowseLobbies(bool On) : ClientMessage;
 /// custom lobby the launcher sends no <see cref="EnterQuickPlay"/>.</summary>
 public sealed record CreateLobby(string Name, LobbyRules Rules, string? Password, int Machine, Rgb Color, int? Setting = null,
     int? StockColor = null, CustomMachine? Custom = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null) : ClientMessage;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Emblem = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EmblemSlot>? Emblems = null) : ClientMessage;
 
 /// <summary>Join a custom lobby of the browser, or a Quick Play lobby by its id as the server's status lists it
 /// (<see cref="LobbyView.Id"/>; <see cref="EnterQuickPlay"/> lets the server pick one), leaving the lobby one is in,
@@ -210,7 +215,9 @@ public sealed record CreateLobby(string Name, LobbyRules Rules, string? Password
 /// starting (<see cref="CustomLobby.LobbyClosed"/>).</summary>
 public sealed record JoinLobby(string LobbyId, string? Password, int Machine, Rgb Color, int? Setting = null,
     int? StockColor = null, CustomMachine? Custom = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null) : ClientMessage;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Emblem = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EmblemSlot>? Emblems = null) : ClientMessage;
 
 /// <summary>The host's change to their lobby while it is forming: a new name (null: the same), the rules whole
 /// (a missing key: Quick Play's), a new password (null: the same), or none (<paramref name="ClearPassword"/>).
@@ -236,10 +243,31 @@ public sealed record LeaveLobby : ClientMessage;
 /// Modes: the server's official modes a host may give a lobby (its catalog's lobby modes, in order: Quick Play's
 /// normal mode first, then the others), each named as a lobby's mode is, with its
 /// settings on their defaults; the host chooses one by naming it in <see cref="LobbyRules.Mode"/> (its hash), or sends
-/// a file of their own (<see cref="LobbyRules.ModeFile"/>). Null: a server from before them.</summary>
+/// a file of their own (<see cref="LobbyRules.ModeFile"/>). Null: a server from before them.
+/// Quick Play's rules outside the browser (2026-11-20, for the Quick Play page and a Quick Play lobby's RULES line): the
+/// list is sent too once after the welcome, to a hello that says <see cref="Hello.Modes"/>, and again to every such
+/// player when Quick Play's rules change (the operator's rules, the mode store's new set), with Modes null (a game keeps
+/// the modes it was last named); a game that does not browse takes QuickPlay from it and leaves the list. QuickPlay's
+/// <see cref="LobbyRules.Mode"/> is Quick Play's normal mode on its defaults (null: a server with no rotation, or from
+/// before): its <see cref="LobbyMode.Terms"/> and <see cref="LobbyMode.Pack"/> are a Quick Play race's rules (a vote's
+/// spicy card races another mode: <see cref="VoteCard.Terms"/>), <c>cpu-fill</c> among them as the race has them
+/// (<see cref="ModeTerms.CpuFillOn"/>: the server's own CPU rule where the mode lets players vote). Where the terms
+/// hold a key, a Quick Play race on the rotation races it, whatever the server's options say: the rules' Values stay
+/// the server's options as before (a custom lobby is compared with them as it was) and say the race only for the keys
+/// the terms do not hold (the lobby's own settings: the seats, the vote's and choice's times, the voting minimum, the
+/// ping limit, how the course is found). The mode's Params and Values are its settings on their defaults, not the
+/// race: word the race from the terms. A lobby with a member whose game runs no modes races without the rotation, on
+/// the server's options alone (no released game does that; a test's bots do).
+/// Relays (2026-11-20): every relay connected to the coordinator, by id (<see cref="RelayView.Id"/>,
+/// <see cref="LobbyView.Relay"/>), with where a game measures its own round trip to it: the relay protocol's keyless
+/// Ping at Host and Port, the endpoint a match's <see cref="MeasureRelays"/> names (an empty host: the coordinator's
+/// own). In every list the server sends (after the welcome, a browser's), and sent again, as when Quick Play's rules
+/// change, to every game outside the browser whose hello says modes when a relay comes or goes. Only over the lobby
+/// link, to a welcomed game: never in the public status. Null: a server from before (no ping to show).</summary>
 public sealed record LobbyList(IReadOnlyList<LobbySummary> Lobbies,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LobbyRules? QuickPlay = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<LobbyMode>? Modes = null) : ServerMessage;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<LobbyMode>? Modes = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<RelayEndpoint>? Relays = null) : ServerMessage;
 
 /// <summary>A custom lobby's game mode as the server names it (<see cref="LobbyRules.Mode"/>): the package's content
 /// hash (<see cref="ModePackage.Hash"/>) and share code, the mode's name, its badge and its line of what it changes

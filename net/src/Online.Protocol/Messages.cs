@@ -74,14 +74,18 @@ public sealed record Rgb(byte R, byte G, byte B)
 /// none yet, or a lobby without teams (<see cref="LobbyRules.TeamsKey"/>): the race gives them one. NextRace: while
 /// the lobby's match is starting or choosing machines, this member is not of it (they joined meanwhile, measured too
 /// slow for its relay, or their launcher does not run its rules): they have no vote and no machine to choose and race
-/// the lobby's next race. A launcher from before it passes over it.</summary>
+/// the lobby's next race. A launcher from before it passes over it. Avatar: the picture the player stands for
+/// themselves with (<see cref="Hello.Avatar"/>), by name; the game fetches it as an emblem's picture
+/// (<see cref="AskEmblems"/>). Null: none chosen, or a server from before it; a launcher from before it passes over it.</summary>
 public sealed record PlayerInfo(string Id, string Name, int Machine, Rgb Color, int? StockColor = null, bool Racing = false,
     bool Chosen = false, string? Tag = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Watching = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Pack = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CustomMachine? Custom = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Team = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NextRace = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NextRace = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EmblemSlot>? Emblems = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Avatar = null);
 
 /// <summary>A relay the players measure. An empty host means the coordinator's own host.</summary>
 public sealed record RelayEndpoint(string Id, string Host, int Port);
@@ -96,11 +100,14 @@ public sealed record RelayRtt(string RelayId, double? RttMs);
 /// Custom: a garage-built machine the seat races in place of Machine (<see cref="CustomMachine"/>); null: Machine.
 /// Pack: a pack of the seat's own (handbook/stat-pack-constants.md, "A pack a seat"): 0 the disc's own stats and
 /// constants, k the race's <see cref="RaceSetup.Packs"/>[k - 1]; null: the race's <see cref="RaceSetup.Stats"/>.
-/// Trail: the seat's boost trail colours (<see cref="BoostTrail"/>); null: the machine's own.</summary>
+/// Trail: the seat's boost trail colours (<see cref="BoostTrail"/>); null: the machine's own.
+/// Emblem: the player's emblem (<see cref="Emblems"/>), the base64 of the game's 64 x 64 RGB5A3 picture; null: none.</summary>
 public sealed record SeatSetup(int Seat, string? PlayerId, string Name, int Machine, Rgb? Color, int Setting = 50,
     int? StockColor = null, CustomMachine? Custom = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Pack = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Emblem = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EmblemSlot>? Emblems = null)
 {
     public bool Cpu => PlayerId is null;
 }
@@ -186,6 +193,7 @@ public sealed record ServerRules(
 [JsonDerivedType(typeof(SetName), "name")]
 [JsonDerivedType(typeof(LinkPong), "pong")]
 [JsonDerivedType(typeof(WatchRace), "watch")]
+[JsonDerivedType(typeof(PreviewRace), "preview")]
 [JsonDerivedType(typeof(BrowseLobbies), "browseLobbies")]
 [JsonDerivedType(typeof(CreateLobby), "createLobby")]
 [JsonDerivedType(typeof(JoinLobby), "joinLobby")]
@@ -194,6 +202,10 @@ public sealed record ServerRules(
 [JsonDerivedType(typeof(ChooseTeam), "chooseTeam")]
 [JsonDerivedType(typeof(StartLobbyRace), "startLobbyRace")]
 [JsonDerivedType(typeof(LeaveLobby), "leaveLobby")]
+[JsonDerivedType(typeof(EmblemUpload), "emblemPicture")]
+[JsonDerivedType(typeof(AskEmblems), "emblemAsk")]
+[JsonDerivedType(typeof(EmblemReport), "emblemReport")]
+[JsonDerivedType(typeof(SetAvatar), "avatar")]
 public abstract record ClientMessage;
 
 /// <summary>The first message: the player's display name and protocol version. A server has no password (a custom
@@ -234,7 +246,21 @@ public abstract record ClientMessage;
 /// alone, 1 for 0.6.0, 2 for 0.6.5; 0: none). A server matches a player into a race of a mode only when their
 /// launcher said that mode's rule set or a newer one, and tells one that said less to update (the mode's own
 /// version, <see cref="ModeLevels.Version"/>) before any match file is sent: a launcher from before modes says
-/// nothing, reads as 0, and is never sent a mode it would drop. Written only when set.</summary>
+/// nothing, reads as 0, and is never sent a mode it would drop. Written only when set.
+/// Rejoins: this game takes a race of its player's back after its program ended (closed or crashed) during it: a
+/// server sends such a hello, when its <see cref="Key"/> is the one a seat of a race still running was raced with, the
+/// match start of that race again marked <see cref="MatchStart.Rejoin"/>, as an offer, and puts the player back in
+/// that race's lobby when they enter Quick Play. A launcher or game from before it says nothing and is sent no such
+/// match start (it would start the race as a new one); a server from before it passes over the field. Written only
+/// when true.
+/// Avatar: the picture the player chose to stand for them in the lobbies and the status (the Quick Play page's faces),
+/// by its name, as an emblem slot names one (<see cref="EmblemSlot.Picture"/>: the SHA-256 of the game's 64 x 64
+/// picture, 64 lower-case hex digits, <see cref="Emblems.ValidHash"/>). The picture travels as an emblem's does: the
+/// server asks for it once when it lacks it (<see cref="EmblemsWanted"/>, answered by <see cref="EmblemUpload"/>) and
+/// hands it to any game that asks by name (<see cref="AskEmblems"/>); an emblem report of the player names it too.
+/// The server keeps the name for the connection and passes it on (<see cref="PlayerInfo.Avatar"/>,
+/// <see cref="RacerView.Avatar"/>); a text that is no picture's name is dropped, as no avatar (the hello is not refused).
+/// Null: none chosen (a launcher or game from before it says nothing); a server from before it passes over it.</summary>
 public sealed record Hello(string Name, int Version, string? Build = null, bool VoteCounts = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Debug = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool StatPacks = false,
@@ -243,7 +269,9 @@ public sealed record Hello(string Name, int Version, string? Build = null, bool 
     string? Key = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Players = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Line = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Modes = 0) : ClientMessage
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Modes = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rejoins = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Avatar = null) : ClientMessage
 {
     /// <summary>The longest build name a server takes.</summary>
     public const int MaxBuildLength = 128;
@@ -265,10 +293,13 @@ public sealed record Hello(string Name, int Version, string? Build = null, bool 
 /// <summary>Quick Play with this machine and colour, and its setting when the server lets players choose (0-100).
 /// StockColor 0-3: one of the machine's four stock colours (0 its default; <paramref name="Color"/> is then that
 /// colour's swatch, for the lists); null: <paramref name="Color"/> painted on the machine. Trail: the racer's boost
-/// trail colours (<see cref="BoostTrail"/>); null: the machine's own.</summary>
+/// trail colours (<see cref="BoostTrail"/>); null: the machine's own. Emblem: the racer's emblem (<see cref="Emblems"/>);
+/// null: none.</summary>
 public sealed record EnterQuickPlay(int Machine, Rgb Color, int? Setting = null, int? StockColor = null,
     CustomMachine? Custom = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null) : ClientMessage;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Emblem = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EmblemSlot>? Emblems = null) : ClientMessage;
 
 /// <summary>Leave Quick Play: the lobby one is in, as <see cref="LeaveLobby"/>.</summary>
 public sealed record LeaveQuickPlay : ClientMessage;
@@ -280,6 +311,15 @@ public sealed record SendChat(string Channel, string Text) : ClientMessage;
 /// rename_too_soon for a second change within a second. Sent only to a server whose welcome says it takes it
 /// (<see cref="Welcome.Renames"/>): an older server knows no such message.</summary>
 public sealed record SetName(string Name) : ClientMessage;
+
+/// <summary>The player's avatar, changed while connected (in the hello it goes first: <see cref="Hello.Avatar"/>), in a
+/// lobby or not: a picture's name, checked as the hello's (a text that is no picture's name is none). Null or empty:
+/// none from now on. The server asks for its picture once when it lacks it (<see cref="EmblemsWanted"/>), sends the
+/// player's lobby again with it (<see cref="PlayerInfo.Avatar"/>) and shows it in the status from then on
+/// (<see cref="RacerView.Avatar"/>; a race running keeps the racers it started with); the same name again changes
+/// nothing. Sent only to a server whose welcome says it takes it (<see cref="Welcome.Avatars"/>): a server from before
+/// answers a type it does not know with an error (bad_message) and keeps the connection.</summary>
+public sealed record SetAvatar([property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Avatar = null) : ClientMessage;
 
 /// <summary>In a lobby of at least the voting minimum: start now with whoever is there.</summary>
 public sealed record VoteStart(bool Yes) : ClientMessage;
@@ -301,7 +341,9 @@ public sealed record VoteCourse(string MatchId, int Option) : ClientMessage;
 public sealed record MachineChoice(string MatchId, int Machine, Rgb Color, int? Setting = null, int? StockColor = null,
     CustomMachine? Custom = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Pack = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BoostTrail? Trail = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Emblem = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EmblemSlot>? Emblems = null)
     : ClientMessage;
 
 /// <summary>The player's game is done with the race (it quit after the results, or the player closed it): the player
@@ -339,8 +381,12 @@ public sealed record RaceReport(string MatchId, RaceSnapshot Snapshot) : ClientM
 [JsonDerivedType(typeof(PlayersChanged), "playersChanged")]
 [JsonDerivedType(typeof(TagChanged), "tag")]
 [JsonDerivedType(typeof(WatchStart), "watchStart")]
+[JsonDerivedType(typeof(PreviewStart), "previewStart")]
 [JsonDerivedType(typeof(RulesChanged), "rules")]
 [JsonDerivedType(typeof(LobbyList), "lobbyList")]
+[JsonDerivedType(typeof(EmblemsWanted), "emblemsWanted")]
+[JsonDerivedType(typeof(EmblemPicture), "emblemPicture")]
+[JsonDerivedType(typeof(EmblemReported), "emblemReported")]
 public abstract record ServerMessage;
 
 /// <summary>The server's stat pack, whole, once after the welcome, to a launcher whose hello said it knows stat
@@ -356,10 +402,16 @@ public sealed record StatPackValues(StatPackWire Pack) : ServerMessage
 /// <summary>The hello taken. Tag: the player's tag on this connection (<see cref="PlayerTags"/>): worked out from the
 /// hello's <see cref="Hello.Key"/> (the player's own, or for this connection when that name and tag are another
 /// connected player's), or random when the hello sent no key. The launcher saves nothing of it. A launcher from
-/// before tags passes over it.</summary>
+/// before tags passes over it. EmblemReports: the server takes <see cref="EmblemReport"/> (a game sends none to one that
+/// does not say so: a server from before answers a type it does not know with an error). Previews: the server takes
+/// <see cref="PreviewRace"/> (the same rule). Avatars: the server takes <see cref="SetAvatar"/> (the same rule) and
+/// <see cref="Hello.Avatar"/> (which a server from before passes over, silently).</summary>
 public sealed record Welcome(string PlayerId, string ServerName, int Version, ServerRules? Rules = null, bool Renames = false,
     string? Tag = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Spectators = false) : ServerMessage;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Spectators = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool EmblemReports = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Previews = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Avatars = false) : ServerMessage;
 
 /// <summary>The server's rules changed while this player is connected (the operator's live rules): the whole rules,
 /// as a welcome carries them, to every welcomed launcher, in a lobby or not. They are what the launcher shows and
@@ -403,7 +455,10 @@ public sealed record ErrorMessage(string Code, string Message, int? Seconds = nu
 /// the rule off, or the lobby is past forming); a launcher from before it passes over it. NoCpuVote: the lobby's
 /// modes take no CPU vote (none says <c>cpus on</c>: each has no CPUs, or has them always), so there is none; a launcher from before it
 /// passes over it. CannotRace: the members (player ids) whose launcher cannot run the lobby's mode
-/// (<see cref="Hello.Modes"/>): they stay in the lobby and watch, and are never put in its races; null: none.</summary>
+/// (<see cref="Hello.Modes"/>): they stay in the lobby and watch, and are never put in its races; null: none.
+/// Number: the lobby's number as the server gives it, the same for every player and kept for the lobby's whole life
+/// (<see cref="LobbyView.Number"/>, <see cref="LobbySummary.Number"/>); null: a server from before, and a launcher
+/// then numbers the lobby itself. A launcher from before it passes over it.</summary>
 public sealed record LobbyState(
     string LobbyId, IReadOnlyList<PlayerInfo> Players, int Capacity, int VotingMinimum, bool VotingOpen,
     int StartVotes, int CpuFillVotes, string Stage = LobbyState.Forming, LobbyRace? Race = null, string? Waiting = null,
@@ -416,7 +471,8 @@ public sealed record LobbyState(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Locked = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? StartsInMs = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NoCpuVote = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? CannotRace = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? CannotRace = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Number = null)
     : ServerMessage
 {
     /// <summary><see cref="Waiting"/>: the race server (relay) is being started.</summary>
@@ -463,10 +519,15 @@ public sealed record MeasureRelays(string MatchId, IReadOnlyList<RelayEndpoint> 
 /// <summary>The race: join the relay with the token, as this seat. The relay's host is an address when the
 /// coordinator started the relay itself (it changes from one start to the next); a name otherwise. ReportLive: send the race as the game sees it
 /// (<see cref="RaceReport"/>) for the lobby's waiting players. NoRejoin: a game that leaves this race does not come
-/// back and no Rejoin is offered: its mode does not say <c>cpus on</c>, and a CPU drives a seat meanwhile.</summary>
+/// back and no Rejoin is offered: its mode does not say <c>cpus on</c>, and a CPU drives a seat meanwhile.
+/// Rejoin: not a race to start: the race this player's seat is in still runs, and their program that raced it ended
+/// (<see cref="Hello.Rejoins"/>); the game offers Rejoin (the same match start, the same seat and token: the relay
+/// gives the seat back after its catch-up) and starts nothing until the player takes it. Sent only to a hello that
+/// said Rejoins; written only when true.</summary>
 public sealed record MatchStart(string MatchId, RelayEndpoint Relay, string Token, int Seat, RaceSetup Setup,
     bool ReportLive = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NoRejoin = false) : ServerMessage;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NoRejoin = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rejoin = false) : ServerMessage;
 
 /// <summary>Taken out of a forming match; the player stays in the lobby for the next one. Reasons: latency (too slow
 /// to the chosen relay), no_relay (none connected), relay_failed (the race server could not be started, in any region).</summary>
@@ -490,13 +551,39 @@ public sealed record CourseVote(string MatchId, IReadOnlyList<int> Options, int 
 }
 
 /// <summary>What a vote's option races (<see cref="CourseVote.Cards"/>): its mode's name and its laps (0: unlimited;
-/// null: not known before the draw, "Random course"), and for a mode that changes the race (a spicy card) the mode's
-/// one-word badge, its line of what it changes (the header's <c>badge</c> and <c>about</c>) and the rules its setup
-/// words change (<see cref="ModeRuleLines"/>); a normal card has none of them.</summary>
+/// null: not known before the draw, "Random course"); for a mode that changes the race (a spicy card) the mode's
+/// one-word badge and the rules its setup words change, in plain lines (<see cref="ModeRuleLines"/>); a normal card has
+/// neither. About: the mode's line of what it is (the header's <c>about</c>), on every card whose mode has one (a
+/// launcher from before 2026-11-20 shows it only beside a badge, so a normal card looks as it did).
+/// The card's rules for the vote panel (2026-11-20; each null from a server from before them, and a launcher from
+/// before them passes over them):
+/// Terms: the race's rules on this card, by the rule keys a lobby's rules use (<see cref="HostRules"/>' names, as
+/// <see cref="LobbyRules.Values"/> and <see cref="LobbyMode.Terms"/> hold them): every rule the mode owns
+/// (<see cref="ModeTerms.Rules"/>; a word the mode leaves out is the game's own way), with <c>laps</c> the card's laps on
+/// its course (on "Random course": the mode's one number, or <see cref="ModeTerms.LapsByCourse"/> for a table) and
+/// <c>racers</c> the race's seats (the lobby's, within the mode's <c>racers</c>), and <c>cpu-fill</c> the CPUs as the
+/// race has them (<see cref="ModeTerms.CpuFillOn"/>: the mode's never or always; where its players vote, the lobby's own
+/// rule, a Quick Play server's option). Keys: <c>laps</c>, <c>racers</c>,
+/// <c>cpu-fill</c> (<see cref="CpuFillMode"/> as a number), <c>cpu-level</c>, <c>boost-start</c>, <c>mine-regen</c> (ms,
+/// 0 none), <c>finish-limit</c> (s, 0 none), <c>machine-setting</c> and <see cref="LobbyRules.SettingHighKey"/>,
+/// <c>mixed-packs</c>, and <c>course-select</c> with <see cref="LobbyRules.FixedCourseKey"/> only for a mode that pins
+/// its course.
+/// Pack: the stat pack the card races, by name; "" the disc's own stats.
+/// Moved: the keys of Terms, and <c>stat-pack</c> for Pack, whose value is not Quick Play's own: its normal mode on its
+/// defaults on the same course, with Quick Play's seats (the rules <see cref="LobbyList.QuickPlay"/> names). A key not
+/// in it races as Quick Play does; empty: the card races Quick Play's own rules. Null: the server has no Quick Play
+/// rotation to compare with.</summary>
 public sealed record VoteCard(string Mode, int? Laps,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Badge = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? About = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Rules = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Rules = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyDictionary<string, int>? Terms = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Pack = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Moved = null)
+{
+    /// <summary>The key of <see cref="Moved"/> that names the card's stat pack (<see cref="Pack"/>), which is no number of Terms.</summary>
+    public const string PackKey = "stat-pack";
+}
 
 /// <summary>The course vote as it stands (the counts are visible to everyone during the vote):
 /// the votes per option, in the options' order, and who has voted (player ids), sent to everyone in the lobby who
@@ -540,3 +627,17 @@ public sealed record WatchRace(bool Yes) : ClientMessage;
 /// no input), watching the machine of <paramref name="Seat"/> at first, as <see cref="MatchStart"/> with no seat of
 /// one's own. A race already running is caught up behind LOADING.</summary>
 public sealed record WatchStart(string MatchId, RelayEndpoint Relay, string Token, int Seat, RaceSetup Setup) : ServerMessage;
+
+/// <summary>A player in no lobby previews a lobby's race (Yes), or stops (the Quick Play page's live card): while the
+/// lobby races, and at each of its race starts until stopped, they are sent <see cref="PreviewStart"/>. A previewer is
+/// no member: not in the lobby's roster, counts, votes, grid or chat; the relay sees one more spectator. Refused with
+/// no_such_lobby (no lobby of that id listed to the player: Quick Play's of their line or build, or a custom lobby
+/// without a password), in_lobby (the player is in a lobby or Quick Play), rate_limited (more than one ask a
+/// second; the connection stays), no_spectators (the race has its most previewers, or the player's game cannot run
+/// its mode). The preview ends with Yes false, the player entering any lobby or Quick Play, or leaving. Sent only to a
+/// server whose welcome says it takes it (<see cref="Welcome"/>'s Previews).</summary>
+public sealed record PreviewRace(string LobbyId, bool Yes) : ClientMessage;
+
+/// <summary>The previewed lobby's race: as <see cref="WatchStart"/>, with the lobby it is of. One token per player and
+/// race, given again on a repeat ask.</summary>
+public sealed record PreviewStart(string LobbyId, string MatchId, RelayEndpoint Relay, string Token, int Seat, RaceSetup Setup) : ServerMessage;

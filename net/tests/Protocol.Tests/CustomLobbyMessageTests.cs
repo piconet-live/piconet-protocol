@@ -73,7 +73,7 @@ public sealed class CustomLobbyMessageTests
     [Fact]
     public void AHostsPackFileTravelsWithTheRulesAndAnOlderEndPassesOverIt()
     {
-        const string File = "fzstats 1\nname My Pack\n# a comment\nmachine 6 Weight 2520\n";
+        const string File = "fzstats 1\nname My Pack\nversion 1\n# a comment\nmachine 6 Weight 2520\n";
         var rules = new LobbyRules(new Dictionary<string, int>(), "My Pack", File);
         var text = ControlProtocol.Encode(new SetLobbyRules(null, rules));
         var back = Assert.IsType<SetLobbyRules>(ControlProtocol.DecodeClient(text));
@@ -105,7 +105,7 @@ public sealed class CustomLobbyMessageTests
                 }
             }
         }
-        var (pack, refusal) = StatPack.Of("Every Value", entries);
+        var (pack, refusal) = StatPack.Of("Every Value", entries, null, "1");
         Assert.True(pack is not null, refusal);
         var file = StatPackText.Write(pack);
         Assert.True(file.Length <= LobbyRules.MostPackFile / 2, $"{file.Length} characters");
@@ -143,5 +143,19 @@ public sealed class CustomLobbyMessageTests
         var back = Assert.IsType<LobbyList>(ControlProtocol.DecodeServer(text));
         Assert.Equal("Ghost race", Assert.Single(back.Modes!).Name);
         Assert.DoesNotContain("modes", ControlProtocol.Encode(new LobbyList([])), StringComparison.Ordinal);
+    }
+
+    /// <summary>The relays' endpoints for a game's per-lobby ping travel in the lobby list only (<see cref="LobbyList.Relays"/>):
+    /// a reader from before passes over them, a list from before reads as none, and the status has none at all.</summary>
+    [Fact]
+    public void TheRelaysEndpointsAreInTheLobbyListAndNeverInTheStatus()
+    {
+        var text = ControlProtocol.Encode(new LobbyList([], Relays: [new RelayEndpoint("iad", "203.0.113.7", 47811)]));
+        Assert.Contains("\"relays\":[{\"id\":\"iad\",\"host\":\"203.0.113.7\",\"port\":47811}]", text, StringComparison.Ordinal);
+        var back = Assert.IsType<LobbyList>(ControlProtocol.DecodeServer(text));
+        Assert.Equal(("iad", "203.0.113.7", 47811), (back.Relays![0].Id, back.Relays[0].Host, back.Relays[0].Port));
+        Assert.Null(Assert.IsType<LobbyList>(ControlProtocol.DecodeServer("""{"type":"lobbyList","lobbies":[]}""")).Relays);
+        Assert.DoesNotContain("relays", ControlProtocol.Encode(new LobbyList([])), StringComparison.Ordinal);
+        Assert.DoesNotContain(typeof(RelayView).GetProperties(), p => p.Name is "Host" or "Port");
     }
 }

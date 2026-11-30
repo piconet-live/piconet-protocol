@@ -402,9 +402,10 @@ public sealed class QuickPlayRotationTests : IDisposable
     public void TheOfficialRotationLoads()
     {
         var rotation = Official();
-        Assert.Equal((5, 2, 0.15, true), (rotation.Cards, rotation.SpicyCards, rotation.RandomSpicyChance, rotation.ShowLaps));
+        // eleven course cards (twelve with Random: the vote's two rows of six), one of them spicy; Overdrive 1.5 times as often as each other spicy option (the owner, 2026-11-29: "Make Overdrive 1.5x"; live's 3 and 1)
+        Assert.Equal((11, 1, 0.15, true), (rotation.Cards, rotation.SpicyCards, rotation.RandomSpicyChance, rotation.ShowLaps));
         Assert.Equal("Quick Play", rotation.Normal.Package.Name);
-        Assert.Equal([("Knockout", "KNOCKOUT", 1), ("Ghost race", "GHOST RACE", 1), ("Overdrive", "OVERDRIVE", 1), ("Death Race", "DEATH RACE", 1), ("Crown", "CROWN", 1)],
+        Assert.Equal([("Knockout", "KNOCKOUT", 2), ("Ghost race", "GHOST RACE", 2), ("Overdrive", "OVERDRIVE", 3), ("Death Race", "DEATH RACE", 2), ("Crown", "CROWN", 2)],
             rotation.Spicy.Select(s => (s.Mode.Package.Name, s.Mode.Package.Badge, s.Weight)));
         Assert.True(rotation.CpusAllowed);
     }
@@ -417,7 +418,7 @@ public sealed class QuickPlayRotationTests : IDisposable
         var rotation = Official();
         var random = new Random(9);
         var seen = new HashSet<(int, string)>();
-        for (var round = 0; round < 300; round++)
+        for (var round = 0; round < 3000; round++)   // one spicy card a vote: enough votes for each option on every course
         {
             foreach (var option in rotation.Vote(CoursePool.Default, random.Next))
             {
@@ -458,7 +459,7 @@ public sealed class QuickPlayRotationTests : IDisposable
         {
             var laps = table.GetValueOrDefault(course.Track, 3);
             Assert.Equal(laps, normal.Laps(course.Course));
-            Assert.Equal((laps, (string?)null, (string?)null), (normal.Card(course.Course, spicy: false).Laps!.Value,
+            Assert.Equal((laps, (string?)null, normal.Package.About), (normal.Card(course.Course, spicy: false).Laps!.Value,
                 normal.Card(course.Course, spicy: false).Badge, normal.Card(course.Course, spicy: false).About));
         }
         Assert.Null(normal.Card(CourseVote.RandomCourse, spicy: false).Laps);
@@ -485,60 +486,57 @@ public sealed class QuickPlayRotationTests : IDisposable
         Assert.All(CourseTable.Courses, c => Assert.Equal(5, hosted.Laps(c.Course)));
     }
 
-    /// <summary>Two spicy cards a vote, two different options of the five (Knockout, Ghost race, Overdrive, Death Race,
-    /// Crown), each on a course of the pool (Death Race on one of its eleven): over 600 votes every pair comes, every
-    /// option on every course it races, at every place.</summary>
+    /// <summary>One spicy card a vote, one option of the five (Knockout,
+    /// Ghost race, Overdrive, Death Race, Crown) on a course of the pool (Death Race on one of its eleven), Overdrive at
+    /// weight 3 and the others at 2 (the owner, 2026-11-29: Overdrive 1.5x): over 3000 votes every option comes on every course it races, at every place, and
+    /// Overdrive is about three in eleven of the spicy cards, each other about two in eleven.</summary>
     [Fact]
-    public void TheOfficialVoteHasTwoDifferentSpicyCardsOnCoursesOfThePool()
+    public void TheOfficialVoteHasOneSpicyCardOnACourseOfThePool()
     {
         var rotation = Official();
         var random = new Random(13);
         var places = new HashSet<int>();
-        var pairs = new HashSet<string>();
         var courses = new Dictionary<string, HashSet<int>>();
-        for (var round = 0; round < 600; round++)
+        var times = new Dictionary<string, int>();
+        const int votes = 3000;
+        for (var round = 0; round < votes; round++)
         {
             var vote = rotation.Vote(CoursePool.Default, random.Next);
-            Assert.Equal(6, vote.Count);
+            Assert.Equal(12, vote.Count);
             Assert.Equal(CourseVote.RandomCourse, vote[^1].Course);
-            var spicy = vote.Where(o => o.Spicy).ToList();
-            Assert.Equal(2, spicy.Count);
-            Assert.NotEqual(spicy[0].Mode.File, spicy[1].Mode.File);
-            pairs.Add(string.Join("+", spicy.Select(o => o.Mode.File).Order(StringComparer.Ordinal)));
-            foreach (var card in spicy)
+            var card = Assert.Single(vote, o => o.Spicy);
+            places.Add(vote.ToList().IndexOf(card));
+            var laps = card.Mode.File == "ghost_race.fzmode" ? rotation.Normal.Laps(card.Course) : 0;   // the others: no finish line
+            var expected = card.Mode.File switch
             {
-                places.Add(vote.ToList().IndexOf(card));
-                var laps = card.Mode.File == "ghost_race.fzmode" ? rotation.Normal.Laps(card.Course) : 0;   // the others: no finish line
-                var expected = card.Mode.File switch
-                {
-                    "knockout.fzmode" => ("Knockout", "KNOCKOUT"),
-                    "ghost_race.fzmode" => ("Ghost race", "GHOST RACE"),
-                    "overdrive.fzmode" => ("Overdrive", "OVERDRIVE"),
-                    "death_race.fzmode" => ("Death Race", "DEATH RACE"),
-                    "crown.fzmode" => ("Crown", "CROWN"),
-                    _ => throw new InvalidDataException(card.Mode.File),
-                };
-                Assert.Equal((expected.Item1, expected.Item2, laps), (card.Mode.Package.Name, card.Card.Badge, card.Card.Laps!.Value));
-                Assert.Contains(card.Course, CoursePool.Default);
-                Assert.NotNull(card.Card.About);
-                if (!courses.TryGetValue(card.Mode.File, out var seen))
-                {
-                    courses[card.Mode.File] = seen = [];
-                }
-                seen.Add(card.Course);
+                "knockout.fzmode" => ("Knockout", "KNOCKOUT"),
+                "ghost_race.fzmode" => ("Ghost race", "GHOST RACE"),
+                "overdrive.fzmode" => ("Overdrive", "OVERDRIVE"),
+                "death_race.fzmode" => ("Death Race", "DEATH RACE"),
+                "crown.fzmode" => ("Crown", "CROWN"),
+                _ => throw new InvalidDataException(card.Mode.File),
+            };
+            Assert.Equal((expected.Item1, expected.Item2, laps), (card.Mode.Package.Name, card.Card.Badge, card.Card.Laps!.Value));
+            Assert.Contains(card.Course, CoursePool.Default);
+            Assert.NotNull(card.Card.About);
+            if (!courses.TryGetValue(card.Mode.File, out var seen))
+            {
+                courses[card.Mode.File] = seen = [];
             }
-            Assert.Equal(5, vote.Take(5).Select(o => o.Course).Distinct().Count());   // no course twice in a vote
+            seen.Add(card.Course);
+            times[card.Mode.File] = times.GetValueOrDefault(card.Mode.File) + 1;
+            Assert.Equal(11, vote.Take(11).Select(o => o.Course).Distinct().Count());   // no course twice in a vote
             Assert.All(vote.Where(o => !o.Spicy), o => Assert.Equal(("Quick Play", (string?)null), (o.Mode.Package.Name, o.Card.Badge)));
-            Assert.All(vote.Take(5).Where(o => !o.Spicy), o => Assert.Equal(rotation.Normal.Laps(o.Course), o.Card.Laps));
+            Assert.All(vote.Take(11).Where(o => !o.Spicy), o => Assert.Equal(rotation.Normal.Laps(o.Course), o.Card.Laps));
         }
-        Assert.Equal([0, 1, 2, 3, 4], places.Order());
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], places.Order());
         string[] files = ["crown.fzmode", "death_race.fzmode", "ghost_race.fzmode", "knockout.fzmode", "overdrive.fzmode"];
-        Assert.Equal(files.SelectMany((a, i) => files.Skip(i + 1).Select(b => a + "+" + b)), pairs.Order(StringComparer.Ordinal));   // all ten pairs
         Assert.Equal(files, courses.Keys.Order(StringComparer.Ordinal));
         foreach (var (file, seen) in courses)
         {
             // every course of the pool; Death Race: every one of its eleven
             Assert.Equal(file == "death_race.fzmode" ? DeathRaceCourses : CoursePool.Default.Order(), seen.Order());
+            Assert.InRange(times[file] / (double)votes, file == "overdrive.fzmode" ? 0.24 : 0.15, file == "overdrive.fzmode" ? 0.31 : 0.22);   // 3/11, 2/11
         }
     }
 
@@ -552,7 +550,7 @@ public sealed class QuickPlayRotationTests : IDisposable
         foreach (var name in new[] { "Knockout", "Ghost race", "Overdrive", "Death Race", "Crown" })
         {
             var share = draws.Count(d => d.Spicy && d.Mode.Package.Name == name) / (double)draws.Count(d => d.Spicy);
-            Assert.InRange(share, 0.16, 0.24);   // the five at weight 1
+            Assert.InRange(share, name == "Overdrive" ? 0.24 : 0.15, name == "Overdrive" ? 0.31 : 0.22);   // Overdrive at weight 3 (3/11), the others at 2 (2/11)
         }
         Assert.All(draws.Where(d => d.Spicy), d => Assert.True(d.Mode.Package.Name is "Knockout" or "Ghost race" or "Overdrive" or "Death Race" or "Crown"));
         Assert.All(draws.Where(d => d.Spicy), d => Assert.Contains(d.Course, CoursePool.Default));
@@ -580,6 +578,122 @@ public sealed class QuickPlayRotationTests : IDisposable
         Assert.True(terms.CpusAllowed);
         Assert.Equal(CpuFillMode.Vote, terms.CpuFill);
         Assert.Equal(8, terms.Laps(CourseTable.Courses.First(c => c.Track == "Sonic Oval").Course));
+    }
+
+    /// <summary>Each official mode's progress (<see cref="ModeTerms.Progress"/>, the Quick Play page's NOW): Knockout
+    /// and Overdrive by the racers still in, Death Race and Crown by their clock (its length the one their code ends the
+    /// race at, the parameter's default here, a host's value in a custom lobby), Quick Play's normal mode and Ghost race
+    /// by their laps (no word).</summary>
+    [Theory]
+    [InlineData("competitive", null, 0)]
+    [InlineData("ghost_race", null, 0)]
+    [InlineData("knockout", RaceProgress.PlayersLeft, 0)]
+    [InlineData("overdrive", RaceProgress.PlayersLeft, 0)]
+    [InlineData("death_race", RaceProgress.TimeLeft, 6 * 60 * 60)]
+    [InlineData("crown", RaceProgress.TimeLeft, 4 * 60 * 60)]
+    public void AnOfficialModeSaysItsProgress(string file, string? kind, int length)
+    {
+        var compiled = ModeCompiler.Compile(File.ReadAllText(RepositoryFolder.Protocol("protocol", "quickplay", file + ".fzmode")));
+        Assert.True(compiled.Succeeded, string.Join("; ", compiled.Errors));
+        var progress = ModeTerms.Of(compiled.Mode!).Progress;
+        Assert.Equal(kind, progress?.Kind);
+        Assert.Equal(length, progress?.LengthSteps ?? 0);
+    }
+
+    /// <summary>The progress words: a time or a parameter's value for the clock (a host's value read through), one of
+    /// them a file, <c>progress laps</c> as no word, a word of api 0.6.5, and a mode's package holds none of them (the
+    /// coordinator's alone).</summary>
+    [Fact]
+    public void TheProgressWordsAreTheCoordinators()
+    {
+        static ModePackage Mode(string words) => ModeCompiler.Compile(
+            "mode \"P\" { api 0.6.5; }\nparam length \"Race length\" delay 2min..8min step 30s default 4min;\nlaps unlimited;\n" + words) is
+            { Succeeded: true } r ? r.Mode! : throw new InvalidOperationException(words);
+        Assert.Equal(new ModeProgress(RaceProgress.TimeLeft, 5 * 60 * 60), ModeTerms.Of(Mode("progress time_left 5min;\n")).Progress);
+        var byParam = Mode("progress time_left length;\n");
+        Assert.Equal(4 * 60 * 60, ModeTerms.Of(byParam).Progress!.LengthSteps);
+        Assert.Equal(6 * 60 * 60, ModeTerms.Of(byParam, [6 * 60 * 60]).Progress!.LengthSteps);
+        Assert.Equal(new ModeProgress(RaceProgress.ScoreLeader), ModeTerms.Of(Mode("progress score_leader;\n")).Progress);
+        Assert.Equal(new ModeProgress(RaceProgress.PlayersLeft), ModeTerms.Of(Mode("progress players_left;\n")).Progress);
+        Assert.Null(ModeTerms.Of(Mode("progress laps;\n")).Progress);
+        Assert.Null(ModeTerms.Of(Mode("")).Progress);
+        Assert.Contains("one of them", string.Join(" ", ModeCompiler.Compile(
+            "mode \"P\" { api 0.6.5; }\nprogress players_left;\nprogress score_leader;\n").Errors), StringComparison.Ordinal);
+        Assert.Equal(Mode("").Setups.Select(w => w.Id), Mode("progress players_left;\n").Setups.Select(w => w.Id));
+        Assert.False(ModeCompiler.Compile("mode \"P\" { api 1; }\nprogress players_left;\n").Succeeded);   // (a word of 0.6.5)
+    }
+
+    /// <summary>The vote panel's rules on a card (<see cref="VoteCard.Terms"/>, <see cref="VoteCard.Pack"/>,
+    /// <see cref="VoteCard.Moved"/>): a normal card races Quick Play's own rules, so nothing moved, with its laps on
+    /// its course and the race's seats; Knockout's card names what it changes against them (its laps unlimited, no
+    /// finish limit), its CPUs, mines and stats being Quick Play's; every card has its mode's line; a reader from
+    /// before passes over the members, and an older card reads as none.</summary>
+    [Fact]
+    public void ACardSaysItsRulesAndWhichAreNotQuickPlays()
+    {
+        var rotation = Official();
+        var normal = rotation.Normal;
+        var sonic = CourseTable.Courses.First(c => c.Track == "Sonic Oval").Course;
+        var card = normal.Card(sonic, spicy: false, 3, 30, normal, 30);
+        Assert.Equal(normal.Package.About, card.About);
+        Assert.Null(card.Badge);
+        Assert.Equal("GX Unleashed", card.Pack);
+        Assert.Empty(card.Moved!);
+        var terms = card.Terms!;
+        Assert.Equal((8, 30, (int)CpuFillMode.Vote, 200, 90, 3, 0), (terms["laps"], terms["racers"], terms["cpu-fill"],
+            terms["mine-regen"], terms["finish-limit"], terms["cpu-level"], terms["boost-start"]));
+        Assert.Equal((100, 100, 0), (terms["machine-setting"], terms[LobbyRules.SettingHighKey], terms["mixed-packs"]));
+        Assert.False(terms.ContainsKey("course-select"));
+
+        var random = normal.Card(CourseVote.RandomCourse, spicy: false, 3, 30, normal, 30);
+        Assert.Equal((ModeTerms.LapsByCourse, 0), (random.Terms!["laps"], random.Moved!.Count));
+
+        var knockout = rotation.Spicy.Single(s => s.Mode.File == "knockout.fzmode").Mode;
+        var spicy = knockout.Card(sonic, spicy: true, 3, 30, normal, 30);
+        Assert.Equal(("KNOCKOUT", knockout.Package.About, "GX Unleashed"), (spicy.Badge, spicy.About, spicy.Pack));
+        Assert.Equal((0, 0), (spicy.Terms!["laps"], spicy.Terms["finish-limit"]));
+        Assert.Equal(["finish-limit", "laps"], spicy.Moved!.Order(StringComparer.Ordinal));
+        Assert.Equal(["finish-limit", "laps", "racers"], knockout.Card(sonic, spicy: true, 3, 12, normal, 30).Moved!.Order(StringComparer.Ordinal));
+
+        var stock = new RotationMode(normal.File, normal.Package, normal.Hash,
+            [.. normal.Package.Params.Select(p => p.Name == "pack" ? p.Choices.ToList().IndexOf("stock") : p.Name == "mines_back" ? p.Most : p.Default)]);
+        var other = stock.Card(sonic, spicy: false, 3, 30, normal, 30);
+        Assert.Equal(("", 0), (other.Pack, other.Terms!["mine-regen"]));
+        Assert.Equal(["mine-regen", VoteCard.PackKey], other.Moved!.Order(StringComparer.Ordinal));
+        Assert.Null(normal.Card(sonic, spicy: false, 3, 30, null, 30).Moved);
+
+        var text = ControlProtocol.Encode(new CourseVote("m1", [sonic], 10_000, [spicy]));
+        Assert.Contains("\"terms\":{", text, StringComparison.Ordinal);
+        Assert.Contains("\"moved\":[", text, StringComparison.Ordinal);
+        var back = Assert.IsType<CourseVote>(ControlProtocol.DecodeServer(text)).Cards![0];
+        Assert.Equal((spicy.Pack, spicy.Terms!.Count, spicy.Moved!.Count), (back.Pack, back.Terms!.Count, back.Moved!.Count));
+        var older = Assert.IsType<CourseVote>(ControlProtocol.DecodeServer(
+            "{\"type\":\"courseVote\",\"matchId\":\"m1\",\"options\":[8],\"durationMs\":1,\"cards\":[{\"mode\":\"Quick Play\",\"laps\":3}]}")).Cards![0];
+        Assert.Equal(((IReadOnlyDictionary<string, int>?)null, (string?)null, (IReadOnlyList<string>?)null), (older.Terms, older.Pack, older.Moved));
+    }
+
+    /// <summary>A race's CPUs (<see cref="ModeTerms.CpuFillOn"/>): a mode's never or always stands; where its players
+    /// vote, the lobby's own rule decides, and the card and Quick Play's named mode say so, a normal card with nothing
+    /// moved on any rule of the server's.</summary>
+    [Fact]
+    public void TheCpusAreTheModesUnlessItLetsPlayersVoteThenTheLobbys()
+    {
+        var rotation = Official();
+        var normal = rotation.Normal;
+        Assert.Equal(CpuFillMode.Vote, normal.Terms.CpuFill);
+        foreach (var lobby in Enum.GetValues<CpuFillMode>())
+        {
+            Assert.Equal(lobby, normal.Terms.CpuFillOn(lobby));
+            Assert.Equal((int)lobby, normal.NamedOn(lobby).Terms!["cpu-fill"]);
+            var card = normal.Card(8, spicy: false, 3, 30, normal, 30, lobby, lobby);
+            Assert.Equal(((int)lobby, 0), (card.Terms!["cpu-fill"], card.Moved!.Count));
+        }
+        var never = new ModeTerms { CpusAllowed = false };
+        var always = new ModeTerms { CpusAllowed = true, CpusAlways = true };
+        Assert.All(Enum.GetValues<CpuFillMode>(), lobby =>
+            Assert.Equal((CpuFillMode.Never, CpuFillMode.Always), (never.CpuFillOn(lobby), always.CpuFillOn(lobby))));
+        // a custom lobby of the normal mode (its own rule the mode's vote) against a server whose rule is always
+        Assert.Equal(["cpu-fill"], normal.Card(8, spicy: false, 3, 30, normal, 30, CpuFillMode.Vote, CpuFillMode.Always).Moved);
     }
 
     [Fact]
