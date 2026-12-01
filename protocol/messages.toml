@@ -72,6 +72,7 @@ members = [
     { name = "modes", type = "int", default = '0', omit = "default" },
     { name = "rejoins", type = "bool", default = 'false', omit = "default" },
     { name = "avatar", type = "string?", default = 'null' },
+    { name = "broadcast", type = "string?", default = 'null' },
 ]
 
 [[record]]
@@ -337,6 +338,7 @@ members = [
     { name = "emblemReports", type = "bool", default = 'false', omit = "default" },
     { name = "previews", type = "bool", default = 'false', omit = "default" },
     { name = "avatars", type = "bool", default = 'false', omit = "default" },
+    { name = "broadcast", type = "string?", default = 'null' },
 ]
 
 [[record]]
@@ -376,6 +378,7 @@ members = [
     { name = "noCpuVote", type = "bool", default = 'false', omit = "default" },
     { name = "cannotRace", type = "list<string>?", default = 'null' },
     { name = "number", type = "int?", default = 'null' },
+    { name = "broadcast", type = "bool", default = 'false', omit = "default" },
 ]
 
 [[record]]
@@ -584,6 +587,15 @@ members = [
 ]
 
 [[record]]
+name = "BroadcastSeat"
+root = "server"
+type = "broadcastSeat"
+members = [
+    { name = "lobbyId", type = "string?" },
+    { name = "playersOnline", type = "int" },
+]
+
+[[record]]
 name = "PreviewStart"
 root = "server"
 type = "previewStart"
@@ -674,6 +686,7 @@ members = [
     { name = "packNone", type = "bool", default = 'false' },
     { name = "modeStore", type = "ModeStoreView?", default = 'null' },
     { name = "timers", type = "StatusTimers?", default = 'null' },
+    { name = "broadcast", type = "string?", default = 'null' },
 ]
 
 [[record]]
