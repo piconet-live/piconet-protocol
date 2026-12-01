@@ -105,6 +105,7 @@ member = [
     { key = "record", type = "text", to = "replay_file", cs = { name = "Record", write = "set" } },
     { key = "rejoin", type = "bool", to = "rejoin", cs = { name = "Rejoin", write = "true" } },
     { key = "spectate", type = "bool", to = "spectate" },
+    { key = "director", type = "one_of", values = ["off", "leader", "auto"], to = "director", doc = "a spectator's start only: the camera director chooses the racer followed (leader: whoever leads; auto: the leader, the fights for a place, the finishers), as Piconet TV runs with nobody at the controls" },
     { key = "practice", type = "bool", to = "practice" },
     { key = "camera", type = "whole", to = "camera", low = 1, high = 4, cs = { name = "Camera", write = "positive" } },
 ]
@@ -117,6 +118,7 @@ cs = "LaunchReplay"
 doc = "a replay's playback, as the race"
 member = [
     { key = "scrubber", type = "bool", to = "replay_scrubber" },
+    { key = "director", type = "one_of", values = ["off", "leader", "auto"], to = "director", doc = "the camera director chooses the racer followed, as in a spectator's start (match.director): the same cuts at the same steps as a live watcher's" },
     { key = "file", type = "text", to = "play_file", missing = "the replay to play", cs = { name = "File", write = "required" } },
     { key = "otherSounds", type = "one_of", values = ["full", "quieter", "off"], to = "other_sounds", cs = { name = "OtherSounds", write = "required" } },
 ]

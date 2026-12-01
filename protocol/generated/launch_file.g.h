@@ -72,7 +72,7 @@ void ReadOverlayEntry([[maybe_unused]] P& p, [[maybe_unused]] T* t)
 }
 
 // Match ("match"): a race: the match file the launcher wrote, with where the race is recorded. Takes relayHost, delay,
-// overclock, otherSounds, record, rejoin, spectate, practice, camera; by hand: match.
+// overclock, otherSounds, record, rejoin, spectate, director, practice, camera; by hand: match.
 template <typename P, typename T>
 void ReadMatch([[maybe_unused]] P& p, [[maybe_unused]] T* t)
 {
@@ -85,15 +85,17 @@ void ReadMatch([[maybe_unused]] P& p, [[maybe_unused]] T* t)
   p.Words("record", &t->replay_file);
   p.Flag("rejoin", &t->rejoin);
   p.Flag("spectate", &t->spectate);
+  p.OneOf("director", &t->director, {"off", "leader", "auto"});
   p.Flag("practice", &t->practice);
   p.Whole("camera", &t->camera, 1u, 4u);
 }
 
-// Replay ("replay"): a replay's playback, as the race. Takes scrubber, file, otherSounds.
+// Replay ("replay"): a replay's playback, as the race. Takes scrubber, director, file, otherSounds.
 template <typename P, typename T>
 void ReadReplay([[maybe_unused]] P& p, [[maybe_unused]] T* t)
 {
   p.Flag("scrubber", &t->replay_scrubber);
+  p.OneOf("director", &t->director, {"off", "leader", "auto"});
   p.Words("file", &t->play_file);
   if (!p.Has("file"))
     p.Refuse("file", "is missing: the replay to play");
