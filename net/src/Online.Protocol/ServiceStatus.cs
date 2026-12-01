@@ -27,6 +27,8 @@ namespace Online.Protocol;
 /// from before the mode store, or one with no rotation.
 /// Timers: the server's Quick Play clocks (<see cref="StatusTimers"/>), so a screen can say how long a lobby's way to
 /// its race takes; null: a server from before them.
+/// Broadcast: where this server's Quick Play races are shown live ("twitch.tv/NAME", as <see cref="Welcome.Broadcast"/>):
+/// the server is set up for a broadcaster seat; null (not written): it is not.
 /// </summary>
 public sealed record ServiceStatus(
     string Name, DateTimeOffset Time, int PlayersOnline, IReadOnlyList<LobbyView> Lobbies,
@@ -34,7 +36,8 @@ public sealed record ServiceStatus(
     StatPackName? StatPack = null, string? PackSetting = null, TogetherView? Together = null, string? TogetherSetting = null,
     string? TogetherFault = null, IReadOnlyList<TogetherFileView>? TogetherFiles = null,
     IReadOnlyList<LineBuildView>? LineBuilds = null, string? LineBuildsFault = null, RecentNotice? Motd = null, bool PackNone = false,
-    ModeStoreView? ModeStore = null, StatusTimers? Timers = null);
+    ModeStoreView? ModeStore = null, StatusTimers? Timers = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Broadcast = null);
 
 /// <summary>The server's Quick Play clocks in milliseconds (<see cref="ServiceStatus.Timers"/>): the course vote, the
 /// vote's draw shown (the reveal), the machine choice, the wait for a race's stragglers once half are back (-1: until

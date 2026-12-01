@@ -34,7 +34,7 @@ class TheMessages(unittest.TestCase):
         table = messages.load()
         roots = [r["root"] for r in table["records"]]
         self.assertEqual(roots.count("client"), 27)
-        self.assertEqual(roots.count("server"), 29)
+        self.assertEqual(roots.count("server"), 30)
         self.assertEqual(table["link"]["version"], 3)
 
     def test_a_type_must_be_known(self):

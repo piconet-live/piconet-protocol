@@ -260,7 +260,13 @@ public abstract record ClientMessage;
 /// hands it to any game that asks by name (<see cref="AskEmblems"/>); an emblem report of the player names it too.
 /// The server keeps the name for the connection and passes it on (<see cref="PlayerInfo.Avatar"/>,
 /// <see cref="RacerView.Avatar"/>); a text that is no picture's name is dropped, as no avatar (the hello is not refused).
-/// Null: none chosen (a launcher or game from before it says nothing); a server from before it passes over it.</summary>
+/// Null: none chosen (a launcher or game from before it says nothing); a server from before it passes over it.
+/// Broadcast: the server's broadcaster key (Piconet TV): the connection asks for a broadcaster seat instead of a
+/// player's place (<see cref="BroadcastSeat"/>). The seat is in no lobby's list, takes no place, has no vote and is
+/// counted nowhere; the server puts it with the Quick Play lobby worth watching and sends it what a member's game is
+/// sent to follow that lobby, and a <see cref="WatchStart"/> for each of its races. A key that is not the server's
+/// (or a server that has none) is refused (<see cref="BadBroadcastKey"/>), as is one more seat than the server keeps
+/// (<see cref="BroadcastFull"/>); the link is ended. A secret: never logged, never sent on. Written only when set.</summary>
 public sealed record Hello(string Name, int Version, string? Build = null, bool VoteCounts = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Debug = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool StatPacks = false,
@@ -271,8 +277,24 @@ public sealed record Hello(string Name, int Version, string? Build = null, bool 
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Line = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Modes = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rejoins = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Avatar = null) : ClientMessage
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Avatar = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Broadcast = null) : ClientMessage
 {
+    /// <summary>The code of the error a hello with a <see cref="Broadcast"/> key is answered with when the key is
+    /// not the server's, or the server has none.</summary>
+    public const string BadBroadcastKey = "bad_broadcast_key";
+
+    /// <summary>The code of the error a hello with the right <see cref="Broadcast"/> key is answered with when every
+    /// broadcaster seat of the server is held.</summary>
+    public const string BroadcastFull = "broadcast_full";
+
+    /// <summary>The code of the error a broadcaster seat's message is answered with: the seat only watches (it
+    /// queues, votes, chats and renames nothing).</summary>
+    public const string BroadcastSeatOnly = "broadcast_seat";
+
+    /// <summary>The longest broadcaster key a server reads.</summary>
+    public const int MaxBroadcastKeyLength = 256;
+
     /// <summary>The longest build name a server takes.</summary>
     public const int MaxBuildLength = 128;
 
@@ -387,6 +409,7 @@ public sealed record RaceReport(string MatchId, RaceSnapshot Snapshot) : ClientM
 [JsonDerivedType(typeof(EmblemsWanted), "emblemsWanted")]
 [JsonDerivedType(typeof(EmblemPicture), "emblemPicture")]
 [JsonDerivedType(typeof(EmblemReported), "emblemReported")]
+[JsonDerivedType(typeof(BroadcastSeat), "broadcastSeat")]
 public abstract record ServerMessage;
 
 /// <summary>The server's stat pack, whole, once after the welcome, to a launcher whose hello said it knows stat
@@ -405,13 +428,16 @@ public sealed record StatPackValues(StatPackWire Pack) : ServerMessage
 /// before tags passes over it. EmblemReports: the server takes <see cref="EmblemReport"/> (a game sends none to one that
 /// does not say so: a server from before answers a type it does not know with an error). Previews: the server takes
 /// <see cref="PreviewRace"/> (the same rule). Avatars: the server takes <see cref="SetAvatar"/> (the same rule) and
-/// <see cref="Hello.Avatar"/> (which a server from before passes over, silently).</summary>
+/// <see cref="Hello.Avatar"/> (which a server from before passes over, silently). Broadcast: the server's Quick Play
+/// races are shown live (Piconet TV), and where: the channel's address without its scheme ("twitch.tv/piconet_fz",
+/// <see cref="BroadcastChannel"/>); null: no broadcast is set up. Written only when set.</summary>
 public sealed record Welcome(string PlayerId, string ServerName, int Version, ServerRules? Rules = null, bool Renames = false,
     string? Tag = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Spectators = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool EmblemReports = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Previews = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Avatars = false) : ServerMessage;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Avatars = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Broadcast = null) : ServerMessage;
 
 /// <summary>The server's rules changed while this player is connected (the operator's live rules): the whole rules,
 /// as a welcome carries them, to every welcomed launcher, in a lobby or not. They are what the launcher shows and
@@ -458,7 +484,9 @@ public sealed record ErrorMessage(string Code, string Message, int? Seconds = nu
 /// (<see cref="Hello.Modes"/>): they stay in the lobby and watch, and are never put in its races; null: none.
 /// Number: the lobby's number as the server gives it, the same for every player and kept for the lobby's whole life
 /// (<see cref="LobbyView.Number"/>, <see cref="LobbySummary.Number"/>); null: a server from before, and a launcher
-/// then numbers the lobby itself. A launcher from before it passes over it.</summary>
+/// then numbers the lobby itself. A launcher from before it passes over it.
+/// Broadcast: a broadcaster seat (<see cref="BroadcastSeat"/>) is with this lobby now: its races are being shown
+/// live (the lobby's recording light); sent again when the seat comes or goes. Written only when true.</summary>
 public sealed record LobbyState(
     string LobbyId, IReadOnlyList<PlayerInfo> Players, int Capacity, int VotingMinimum, bool VotingOpen,
     int StartVotes, int CpuFillVotes, string Stage = LobbyState.Forming, LobbyRace? Race = null, string? Waiting = null,
@@ -472,7 +500,8 @@ public sealed record LobbyState(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? StartsInMs = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NoCpuVote = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? CannotRace = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Number = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Number = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Broadcast = false)
     : ServerMessage
 {
     /// <summary><see cref="Waiting"/>: the race server (relay) is being started.</summary>
@@ -641,3 +670,29 @@ public sealed record PreviewRace(string LobbyId, bool Yes) : ClientMessage;
 /// <summary>The previewed lobby's race: as <see cref="WatchStart"/>, with the lobby it is of. One token per player and
 /// race, given again on a repeat ask.</summary>
 public sealed record PreviewStart(string LobbyId, string MatchId, RelayEndpoint Relay, string Token, int Seat, RaceSetup Setup) : ServerMessage;
+
+/// <summary>To a broadcaster seat only (<see cref="Hello.Broadcast"/>): the Quick Play lobby the seat is with from
+/// now on (null: no lobby is worth watching; the seat waits), and the players online. Sent when the seat is taken,
+/// each time the server moves it, and when the count changes (once a second at most). The lobby's own messages
+/// follow as for a member: its state, its vote, draw and machine choice, the live race, and a
+/// <see cref="WatchStart"/> for each race (at once for a race that runs already). A custom lobby is never given.</summary>
+public sealed record BroadcastSeat(string? LobbyId, int PlayersOnline) : ServerMessage;
+
+/// <summary>Where a server's broadcast is shown (<see cref="Welcome.Broadcast"/>): a Twitch channel's address
+/// without its scheme. A game opens or names nothing else on a server's word.</summary>
+public static class BroadcastChannel
+{
+    private const string Host = "twitch.tv/";
+    private static readonly System.Buffers.SearchValues<char> NameLetters =
+        System.Buffers.SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_");
+
+    /// <summary>Whether the text is a channel's address as a server may name it: "twitch.tv/" and a Twitch name
+    /// (4 to 25 letters, digits or underscores).</summary>
+    public static bool IsValid(string? text) =>
+        text is not null && text.StartsWith(Host, StringComparison.Ordinal)
+        && text.Length - Host.Length is >= 4 and <= 25
+        && text.AsSpan(Host.Length).IndexOfAnyExcept(NameLetters) < 0;
+
+    /// <summary>The address a launcher opens for a valid channel.</summary>
+    public static Uri Address(string channel) => new("https://" + channel);
+}
