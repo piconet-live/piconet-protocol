@@ -250,6 +250,12 @@ optional = true
 doc = "true: a seat that gets restores slides as a wreck until the game without restore would take it out, then restores (race block +108); absent (or false) in recordings before, whose seats restore at once"
 
 [[header]]
+key = "rollingLines"
+type = "bool"
+optional = true
+doc = "true: a mode's rolling start ran up to the grid on the racing lines, each seat on one of the course's four CPU lines by its grid place (race block +116); absent (or false) in recordings before, whose rolling start rolled from the grid spots"
+
+[[header]]
 key = "mod_sha1"
 type = "text"
 optional = true

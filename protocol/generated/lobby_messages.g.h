@@ -163,6 +163,7 @@ struct Hello
   bool rejoins = false;
   std::optional<std::string> avatar;
   std::optional<std::string> broadcast;
+  bool rollingLines = false;
 
   // one bit a member, of wire_absent (a member that is no "?" read as null or left out: C# holds null; it
   // is then not written) and of wire_holes (a list that held null items, dropped)
@@ -183,6 +184,7 @@ struct Hello
     static constexpr std::uint32_t rejoins = 1u << 12;
     static constexpr std::uint32_t avatar = 1u << 13;
     static constexpr std::uint32_t broadcast = 1u << 14;
+    static constexpr std::uint32_t rollingLines = 1u << 15;
   };
   static constexpr std::uint32_t kAbsentAtStart = Bit::name;
   std::uint32_t wire_absent = 0;
@@ -195,7 +197,7 @@ inline bool Get(const json_wire::Value& x, Hello& out, std::size_t from = 0)
     return false;
   out = Hello{};
   out.wire_absent = Hello::kAbsentAtStart;
-  static constexpr std::string_view kNames[] = {"name", "version", "build", "voteCounts", "debug", "statPacks", "pings", "notices", "key", "players", "line", "modes", "rejoins", "avatar", "broadcast"};
+  static constexpr std::string_view kNames[] = {"name", "version", "build", "voteCounts", "debug", "statPacks", "pings", "notices", "key", "players", "line", "modes", "rejoins", "avatar", "broadcast", "rollingLines"};
   for (std::size_t i = from; i < x.members.size(); ++i)
   {
     const json_wire::Value& v = x.members[i].second;
@@ -259,6 +261,10 @@ inline bool Get(const json_wire::Value& x, Hello& out, std::size_t from = 0)
       break;
     case 14:
       if (!Get(v, out.broadcast))
+        return false;
+      break;
+    case 15:
+      if (!Get(v, out.rollingLines))
         return false;
       break;
     default:
@@ -345,6 +351,11 @@ inline void Put(json_wire::Out& o, const Hello& v, std::string_view type = {})
   {
     json_wire::Key(o, first, "broadcast");
     Put(o, *v.broadcast);
+  }
+  if (v.rollingLines)
+  {
+    json_wire::Key(o, first, "rollingLines");
+    Put(o, v.rollingLines);
   }
   o.text += '}';
 }
@@ -5530,6 +5541,7 @@ struct RaceSetup
   std::optional<std::vector<StatPackWire>> packs;
   std::optional<std::vector<std::int32_t>> grid;
   std::optional<ModeStart> mode;
+  bool rollingLines = false;
 
   // one bit a member, of wire_absent (a member that is no "?" read as null or left out: C# holds null; it
   // is then not written) and of wire_holes (a list that held null items, dropped)
@@ -5545,6 +5557,7 @@ struct RaceSetup
     static constexpr std::uint32_t packs = 1u << 7;
     static constexpr std::uint32_t grid = 1u << 8;
     static constexpr std::uint32_t mode = 1u << 9;
+    static constexpr std::uint32_t rollingLines = 1u << 10;
   };
   static constexpr std::uint32_t kAbsentAtStart = Bit::seats;
   std::uint32_t wire_absent = 0;
@@ -5557,7 +5570,7 @@ inline bool Get(const json_wire::Value& x, RaceSetup& out, std::size_t from = 0)
     return false;
   out = RaceSetup{};
   out.wire_absent = RaceSetup::kAbsentAtStart;
-  static constexpr std::string_view kNames[] = {"course", "laps", "seats", "shuffleSeed", "cpuSeed", "rules", "stats", "packs", "grid", "mode"};
+  static constexpr std::string_view kNames[] = {"course", "laps", "seats", "shuffleSeed", "cpuSeed", "rules", "stats", "packs", "grid", "mode", "rollingLines"};
   for (std::size_t i = from; i < x.members.size(); ++i)
   {
     const json_wire::Value& v = x.members[i].second;
@@ -5601,6 +5614,10 @@ inline bool Get(const json_wire::Value& x, RaceSetup& out, std::size_t from = 0)
       break;
     case 9:
       if (!Get(v, out.mode))
+        return false;
+      break;
+    case 10:
+      if (!Get(v, out.rollingLines))
         return false;
       break;
     default:
@@ -5656,6 +5673,11 @@ inline void Put(json_wire::Out& o, const RaceSetup& v, std::string_view type = {
   {
     json_wire::Key(o, first, "mode");
     Put(o, *v.mode);
+  }
+  if (v.rollingLines)
+  {
+    json_wire::Key(o, first, "rollingLines");
+    Put(o, v.rollingLines);
   }
   o.text += '}';
 }

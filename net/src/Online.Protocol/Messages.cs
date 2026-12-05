@@ -122,13 +122,19 @@ public sealed record SeatSetup(int Seat, string? PlayerId, string Name, int Mach
 /// game's own grid (the CPUs ahead of seat 0, which starts last), every race before 0.4.0 and every replay of one.
 /// Mode: the race's game mode (formats.md section 9: the package, its hash, its api and its parameters' values), which
 /// every game runs and the replay's header keeps (version 9); sent only to games whose launcher said it runs that
-/// api (<see cref="Hello.Modes"/>). Null: no mode, the race of before.</summary>
+/// api (<see cref="Hello.Modes"/>). Null: no mode, the race of before.
+/// RollingLines: a mode's rolling start runs up to the grid on the racing lines (the game's race block +116: the pack
+/// starts behind its grid spots, each seat on one of the course's four CPU lines by its grid place, and reaches them
+/// at GO). A coordinator says it only when every racer's game said it has that start (<see cref="Hello.RollingLines"/>),
+/// so every game of a race reads the same; a game from before it reads no such member and races the start of before,
+/// as does a game given none. Written only when true.</summary>
 public sealed record RaceSetup(
     int Course, int Laps, IReadOnlyList<SeatSetup> Seats, uint ShuffleSeed, uint CpuSeed, RaceRules? Rules = null,
     StatPackWire? Stats = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<StatPackWire>? Packs = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<int>? Grid = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ModeStart? Mode = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ModeStart? Mode = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RollingLines = false)
 {
     /// <summary>The most packs a race's seats may race beside its own (the game's MAX_SEAT_PACKS).</summary>
     public const int MostSeatPacks = 4;
@@ -266,7 +272,11 @@ public abstract record ClientMessage;
 /// counted nowhere; the server puts it with the Quick Play lobby worth watching and sends it what a member's game is
 /// sent to follow that lobby, and a <see cref="WatchStart"/> for each of its races. A key that is not the server's
 /// (or a server that has none) is refused (<see cref="BadBroadcastKey"/>), as is one more seat than the server keeps
-/// (<see cref="BroadcastFull"/>); the link is ended. A secret: never logged, never sent on. Written only when set.</summary>
+/// (<see cref="BroadcastFull"/>); the link is ended. A secret: never logged, never sent on. Written only when set.
+/// RollingLines: this game races a mode's rolling start on the racing lines when its race says so
+/// (<see cref="RaceSetup.RollingLines"/>). A server writes that word into a race's set-up only when every racer's hello
+/// said this, and gives a race with it to no spectator or rejoiner whose hello did not; a launcher or game from before
+/// it says nothing, and its races roll as before. Written only when true.</summary>
 public sealed record Hello(string Name, int Version, string? Build = null, bool VoteCounts = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Debug = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool StatPacks = false,
@@ -278,7 +288,8 @@ public sealed record Hello(string Name, int Version, string? Build = null, bool 
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Modes = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rejoins = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Avatar = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Broadcast = null) : ClientMessage
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Broadcast = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RollingLines = false) : ClientMessage
 {
     /// <summary>The code of the error a hello with a <see cref="Broadcast"/> key is answered with when the key is
     /// not the server's, or the server has none.</summary>
