@@ -380,7 +380,7 @@ public sealed class QuickPlayRotationTests : IDisposable
     public void TheOfficialListsAreInTheModeFiles()
     {
         var rotation = Official();
-        // every option races the pool but Death Race, whose own `courses` word (live's eleven) is in its file
+        // every option races the pool but Death Race, whose own `courses` word (Drift Highway alone) is in its file
         Assert.All(rotation.Spicy.Where(s => s.Mode.File != "death_race.fzmode"), s => Assert.Null(s.Mode.Terms.Courses));
         Assert.Equal(DeathRaceCourses, rotation.Spicy.Single(s => s.Mode.File == "death_race.fzmode").Mode.Terms.Courses);
         Assert.Null(rotation.Normal.Terms.Courses);
@@ -397,9 +397,9 @@ public sealed class QuickPlayRotationTests : IDisposable
 
     private static QuickPlayRotation Official() => QuickPlayRotation.Read(RepositoryFolder.Protocol("protocol", "quickplay"));
 
-    /// <summary>Death Race's `courses`: live's eleven (Twist Road, Split Oval, Surface Slide, Loop Cross, Drift Highway,
-    /// Mobius Ring, Undulation, Screw Drive, Meteor Stream, Sonic Oval, Emperor's Trial), every one of the pool.</summary>
-    private static readonly int[] DeathRaceCourses = [1, 8, 11, 14, 16, 17, 26, 31, 32, 36, 44];
+    /// <summary>Death Race's `courses`: Big Blue: Drift Highway alone (the owner, 2026-12-06: "Drift Highway only", live
+    /// through the mode store that day; eleven before), a course of the pool.</summary>
+    private static readonly int[] DeathRaceCourses = [14];
 
     [Fact]
     public void TheOfficialRotationLoads()
@@ -428,7 +428,7 @@ public sealed class QuickPlayRotationTests : IDisposable
                 seen.Add((option.Course, option.Mode.File));
             }
         }
-        // every course of the pool in the five modes that race it, Death Race's eleven, Random
+        // every course of the pool in the five modes that race it, Death Race's one, Random
         Assert.Equal(5 * CoursePool.Default.Count + DeathRaceCourses.Length + 1, seen.Count);
         foreach (var mode in rotation.Modes)
         {
@@ -490,7 +490,7 @@ public sealed class QuickPlayRotationTests : IDisposable
     }
 
     /// <summary>One spicy card a vote, one option of the five (Knockout,
-    /// Ghost race, Overdrive, Death Race, Crown) on a course of the pool (Death Race on one of its eleven), Overdrive at
+    /// Ghost race, Overdrive, Death Race, Crown) on a course of the pool (Death Race on its one), Overdrive at
     /// weight 3 and the others at 2 (the owner, 2026-11-29: Overdrive 1.5x): over 3000 votes every option comes on every course it races, at every place, and
     /// Overdrive is about three in eleven of the spicy cards, each other about two in eleven.</summary>
     [Fact]
@@ -537,10 +537,83 @@ public sealed class QuickPlayRotationTests : IDisposable
         Assert.Equal(files, courses.Keys.Order(StringComparer.Ordinal));
         foreach (var (file, seen) in courses)
         {
-            // every course of the pool; Death Race: every one of its eleven
+            // every course of the pool; Death Race: its one
             Assert.Equal(file == "death_race.fzmode" ? DeathRaceCourses : CoursePool.Default.Order(), seen.Order());
             Assert.InRange(times[file] / (double)votes, file == "overdrive.fzmode" ? 0.24 : 0.15, file == "overdrive.fzmode" ? 0.31 : 0.22);   // 3/11, 2/11
         }
+    }
+
+    /// <summary>A spicy option of one course (Death Race on Drift Highway, the owner, 2026-12-06) never makes a card
+    /// impossible or a vote stall. While the lobby's last race was Death Race there (the server's <c>allowed</c>
+    /// refuses that card, as the coordinator's rotation vote does) it is not open: the vote's spicy card and Random take
+    /// another option, every vote still has its eleven cards, one spicy, and Random. Unrefused, its cards and Random's
+    /// landings on it are all on Drift Highway. With two spicy cards a vote (the rotation's file says one today), the
+    /// two are two options on two courses: Death Race comes only while Drift Highway is free, and the lobby's bags kept
+    /// from vote to vote never hold it back for good.</summary>
+    [Fact]
+    public void ASpicyOptionOfOneCourseNeverStallsAVote()
+    {
+        var rotation = Official();
+        const int drift = 14;   // Big Blue: Drift Highway
+        Assert.Equal([drift], rotation.Spicy.Single(s => s.Mode.File == "death_race.fzmode").Mode.Terms.Courses!);
+        Assert.Contains(drift, CoursePool.Default);
+        static bool NotTheLastRace(int course, RotationMode mode) => !(course == drift && mode.File == "death_race.fzmode");
+        var random = new Random(23);
+        var bags = new RotationBags();
+        for (var round = 0; round < 2000; round++)
+        {
+            var vote = rotation.Vote(CoursePool.Default, random.Next, bags, NotTheLastRace);
+            Assert.Equal(12, vote.Count);
+            Assert.Equal(CourseVote.RandomCourse, vote[^1].Course);
+            Assert.NotEqual("death_race.fzmode", Assert.Single(vote, o => o.Spicy).Mode.File);
+            Assert.Equal(11, vote.Take(11).Select(o => o.Course).Distinct().Count());
+            var drawn = rotation.Random(CoursePool.Default, random.Next, bags, NotTheLastRace);
+            Assert.False(drawn.Spicy && drawn.Mode.File == "death_race.fzmode");
+        }
+        var deathRace = 0;
+        for (var round = 0; round < 2000; round++)
+        {
+            var card = Assert.Single(rotation.Vote(CoursePool.Default, random.Next, bags), o => o.Spicy);
+            var drawn = rotation.Random(CoursePool.Default, random.Next, bags);
+            foreach (var option in new[] { card, drawn }.Where(o => o.Spicy && o.Mode.File == "death_race.fzmode"))
+            {
+                Assert.Equal(drift, option.Course);
+                deathRace++;
+            }
+        }
+        Assert.InRange(deathRace, 300, 500);   // the vote's card at 2 in 11 (about 364), Random's few on top
+
+        var official = RepositoryFolder.Protocol("protocol", "quickplay");
+        foreach (var file in Directory.GetFiles(official, "*.fzmode"))
+        {
+            File.Copy(file, Path.Combine(_folder, Path.GetFileName(file)), overwrite: true);
+        }
+        var toml = File.ReadAllText(Path.Combine(official, QuickPlayRotation.FileName));
+        Assert.Contains("spicy_cards = 1 ", toml, StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(_folder, QuickPlayRotation.FileName), toml.Replace("spicy_cards = 1 ", "spicy_cards = 2 ", StringComparison.Ordinal));
+        var two = QuickPlayRotation.Read(_folder);
+        Assert.Equal(2, two.SpicyCards);
+        var twoBags = new RotationBags();
+        var withDeathRace = 0;
+        for (var round = 0; round < 2000; round++)
+        {
+            var vote = two.Vote(CoursePool.Default, random.Next, twoBags, round % 2 == 0 ? null : NotTheLastRace);
+            Assert.Equal(12, vote.Count);
+            var spicy = vote.Where(o => o.Spicy).ToList();
+            Assert.Equal(2, spicy.Count);
+            Assert.NotEqual(spicy[0].Mode.File, spicy[1].Mode.File);
+            Assert.NotEqual(spicy[0].Course, spicy[1].Course);
+            Assert.Equal(11, vote.Take(11).Select(o => o.Course).Distinct().Count());
+            if (spicy.SingleOrDefault(o => o.Mode.File == "death_race.fzmode") is { } card)
+            {
+                Assert.Equal(drift, card.Course);
+                Assert.True(round % 2 == 0);   // never while refused
+                withDeathRace++;
+            }
+        }
+        // about its share of all 4000 spicy cards (2 in 11: 727), though it is refused in half the votes: the bag gives
+        // back in the next vote what a refused one held back
+        Assert.InRange(withDeathRace, 550, 900);
     }
 
     [Fact]
@@ -735,7 +808,7 @@ public sealed class QuickPlayRotationTests : IDisposable
         Assert.Equal(modes[2].Hash, ghost.Hash);
         Assert.Equal(ghost.Params!.Select(p => p.Default), ghost.Values!);
         Assert.Null(modes[3].Terms.Courses);                  // Overdrive: any course of the pool
-        Assert.Equal(DeathRaceCourses, modes[4].Terms.Courses);   // Death Race: live's eleven courses
+        Assert.Equal(DeathRaceCourses, modes[4].Terms.Courses);   // Death Race: Drift Highway alone
         Assert.Null(modes[5].Terms.Courses);                  // Crown: any course of the pool
     }
 

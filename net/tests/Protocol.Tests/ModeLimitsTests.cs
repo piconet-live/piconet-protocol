@@ -320,7 +320,7 @@ public sealed class ModeLimitsTests
     [Theory]
     [InlineData("competitive", "9d4302d0677cac792451536f22eb3959ba3f92b394a6b22a58acb44d5ee7fecc", 1807)]
     [InlineData("crown", "d172f7dff22669166795982aab325002154693a57ebf80142093cc0221f49e53", 51805)]   // progress time_left (the Quick Play page, 20 November)
-    [InlineData("death_race", "0f801b13e80e3790eaff74138b9b83ee0c1c8eb47863f4134fe9cfcb79fbb6bf", 21791)]   // progress time_left (the Quick Play page, 20 November)
+    [InlineData("death_race", "1d0544ff4d6e3711a54be3f6aff809f3a6bc4566733ddbe96eadce75fab30f0e", 21791)]   // progress time_left (the Quick Play page, 20 November); Drift Highway only (the owner, 6 December), live's
     [InlineData("ghost_race", "0439958aefa5a5ee465ed95ee2699da65a86aec7a6c37c10c5004ee093b0d6da", 4011)]   // three lives (the owner, 8 November), live's
     [InlineData("knockout", "5ee6b04f19aac600486c14f0fd1c2307af9a388ad0a3d72989abb72da8e3a484", 45835)]   // progress players_left (the Quick Play page, 20 November)
     [InlineData("overdrive", "443281e39722f8f396df4d611a2f5bc81c9610f5a56b2e71e336e41321b4a49f", 22068)]   // progress players_left (the Quick Play page, 20 November)
