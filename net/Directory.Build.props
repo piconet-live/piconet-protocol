@@ -27,9 +27,8 @@
          the name players see; piconet-runner's port/build/package.py refuses a copy that names anybody. -->
     <Authors>Piconet</Authors>
     <Company>Piconet</Company>
-    <!-- MPL-2.0 for the Piconet authors' files; GPL-3.0-or-later while Modes/ModeMaths.cs (derived from GPL code) is in
-         the library (README.md, "Licence"). -->
-    <PackageLicenseExpression>MPL-2.0 AND GPL-3.0-or-later</PackageLicenseExpression>
+    <!-- MPL-2.0 (README.md, "Licence"). -->
+    <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

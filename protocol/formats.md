@@ -1086,7 +1086,7 @@ is never more than its reals).
 
 **The square root** (`FSqrt`) is the game's own, main.dol 0x8006D0B4: a NaN stays one, +infinity itself, zero, a
 negative number, a denormal or -infinity 0; else, the processor's way, in its single-precision operations: h =
-fmuls(0.5, x); y = frsqrte(x) (Dolphin's table, `Common::ApproximateReciprocalSquareRoot`); twice: y = fmuls(y,
+fmuls(0.5, x); y = frsqrte(x) (the processor's reciprocal square root estimate, bit for bit as its recorded outputs give it); twice: y = fmuls(y,
 fnmsubs(fmuls(y, y), h, 1.5)); then fmuls(y, x). fmuls rounds its second operand's mantissa to 25 bits before the
 multiply; fnmsubs is fused, rounded once to single. The compiler folds with the same steps (`ModeMaths.GameSqrt`);
 `tests/vectors/modes/sqrt.tsv` holds both sides to the same bits.

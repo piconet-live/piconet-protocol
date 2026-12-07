@@ -69,8 +69,5 @@ generated files that carry none, the notice is here:
 > This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 > distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-One exception: `net/src/Online.Protocol/Modes/ModeMaths.cs` holds float helpers derived from GPL-licensed code, so it
-stays GPL-3.0-or-later, and while it is there the built Online.Protocol library is GPL-3.0-or-later as a whole. It is
-to be written anew. The profanity lists in `net/src/Online.Protocol/Chat/` are MIT, from
-dsojevic/profanity-list (their licence beside them); the stat packs in `protocol/packs/` are published with their
-authors' permission, as each file's head says.
+The profanity lists in `net/src/Online.Protocol/Chat/` are MIT, from dsojevic/profanity-list (their licence beside
+them); the stat packs in `protocol/packs/` are published with their authors' permission, as each file's head says.
