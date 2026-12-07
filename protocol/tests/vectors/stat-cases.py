@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """stat-cases.py: writes stat-cases.tsv, the list of values both programs' checks of a stat pack are held to.
 
 The game checks a pack's values in C++ (port/core/src/files_stats.cpp) and the launcher and the server in C#

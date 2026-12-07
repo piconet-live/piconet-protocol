@@ -18,7 +18,9 @@
 // .NET's case folding takes for an ASCII letter (dotless i, long s) does not match here; a time with no offset is
 // read as +00:00 (C# takes the reading computer's own); a null item of a list of texts or records is dropped (C#
 // keeps it: the struct says so in wire_holes).
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 #pragma once
 

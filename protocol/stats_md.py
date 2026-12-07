@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The stat pack's two tables of the handbook generate.py writes into their pages: handbook/stat-packs.md (the
 ranges) and handbook/stat-pack-constants.md (the code constants), each between its page's two marker lines (BEGIN,
 END), the rest of the page as it is. The tests of both programs and tests/vectors/stat-cases.py read these tables."""

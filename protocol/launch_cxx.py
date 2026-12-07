@@ -77,7 +77,9 @@ def reader(part):
 def emit(s):
     ns = s["codec"]["cxx"]["namespace"]
     out = [GENERATED, "// The launch file (protocol/launch.toml; formats.md section 2): what the game's reader takes of it.",
-           "// SPDX-License-Identifier: GPL-3.0-or-later", "", "#pragma once", "", "#include <cstddef>", "#include <cstdint>",
+           "// SPDX-License-Identifier: MPL-2.0",
+           "// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not",
+           "// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.", "", "#pragma once", "", "#include <cstddef>", "#include <cstdint>",
            "", f"namespace {ns}", "{"]
     out += constants(s)
     for part in s["parts"]:

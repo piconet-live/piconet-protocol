@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The compact replay file's Python code (version 8, replay.toml's [compact]) that replay_py.py writes into
 generated/replay_file.py: the fold, which steps keep a whole checksum, the checksum that compares by its folded byte,
 xz both ways, compact (a recording to the compact file) and expand (back). Its names (FULL_EVERY, XZ_PRESET, ...)

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 namespace Online.Protocol;
 
 /// <summary>How a mode sets its racers' machines (protocol/modes.toml, setup words 58 to 63): one machine for every

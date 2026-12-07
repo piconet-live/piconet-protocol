@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 namespace Online.Protocol;
 
 /// <summary>Words renamed before api 1 froze (the owner, 2026-10-31): each old word is refused with a message that names

@@ -272,4 +272,4 @@ def emit(s):
                        ("MEMLIMIT", c["memlimit"])):
         text = text.replace(f"@{key}@", str(value))
     return GENERATED + "\n// The compact replay file (version " + str(c["version"]) + \
-        "): protocol/formats.md section 1.\n// SPDX-License-Identifier: GPL-3.0-or-later\n" + text
+        "): protocol/formats.md section 1.\n// SPDX-License-Identifier: MPL-2.0\n// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not\n// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.\n" + text

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The mode table's levels (modes.toml's [levels]): a shipped rule set is frozen entirely, a word carries the rule set
 it arrived in, and the generated tables say so to both sides. No game, no build."""
 import os

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The game mode system's vocabulary and bytecode as C# (generated/ModeWords.g.cs): Online.Protocol's ModeWords, which
 the compiler (net/src/Online.Protocol/Modes) reads: the api's limits, the operations and every word by name."""
 

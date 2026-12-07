@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The replay schema's rules (replay.toml, replay.py): what it may say, and what the generated Python reader makes of
 the shared samples. The C++ and C# readers over the samples: port/core/tests/test_replay_vectors.cpp and
 tests/dotnet-replay (check.sh). No game, no build."""

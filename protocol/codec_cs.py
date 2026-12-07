@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The C# codec generate.py writes, which Online.Protocol compiles: RelayProtocol, PacketType, a record per packet and
 the flag constants, the API the hand-written RelayPackets.cs it replaced had, so no caller changed."""
 

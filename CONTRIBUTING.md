@@ -22,5 +22,13 @@ small fixes can go straight to an issue or a pull request.
 
 ## Licence
 
-piconet-protocol is licensed under GPL-3.0-or-later. By opening a pull request you agree that your contribution is
-licensed under the same terms.
+piconet-protocol is licensed under the Mozilla Public License 2.0 (MPL-2.0, `LICENSE`; one file excepted: README.md,
+"Licence"). By opening a pull request you agree that your contribution is licensed under the MPL-2.0.
+
+A new source file starts with the licence's two lines in the file's own comment style, for example:
+
+```csharp
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+```

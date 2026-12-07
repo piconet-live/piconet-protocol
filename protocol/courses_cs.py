@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The courses' names as C# (generated/CourseTable.g.cs): Online.Protocol's CourseTable, which CourseNames reads (the
 launcher's, the server's status page's and the vote's names of a course)."""
 

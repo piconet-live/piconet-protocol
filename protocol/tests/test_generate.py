@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The generator's own rules: what the schema may say, and that a stale generated file is found. No game, no build.
 The facts table's wire rows take their values from this schema (port/facts/generate.py schema_names); the round trip
 of the generated C++ codec over the vectors is tests/cxx (check.sh)."""

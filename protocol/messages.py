@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The lobby link's messages (messages.toml), loaded and checked. generate.py hands the result to messages_cxx.py (the
 C++ codec, generated/lobby_messages.g.h) and messages_cs.py (generated/LobbySchema.g.cs, the lines the C# records are
 held to by reflection in tests/dotnet-messages). A rule the file breaks is a SchemaError that names it. Standard

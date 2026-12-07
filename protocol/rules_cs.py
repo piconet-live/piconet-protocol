@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The host's rules' C# generate.py writes (Online.Protocol): HostRules (every rule, All, Alone, Race, Named), the
 race's rules record RaceRules (a member a rule the games apply, with a generic Value and With by rule, and Quick
 Play's), and RaceWords (a rule's race block word as the game takes it from a match start's rules: what a replay's

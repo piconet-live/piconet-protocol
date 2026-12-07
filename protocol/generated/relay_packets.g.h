@@ -2,7 +2,9 @@
 // The relay protocol's packets: a struct per packet, its encoder, and its decoder on the body (what
 // follows the header's mark, version and type). Every number big-endian; a body of another length decodes
 // to nothing.
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 #pragma once
 

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """A stat pack's tables (stats.toml), loaded and checked: the ranges of a block's words and the code constants'
 slots. generate.py hands the result to stats_cxx.py, stats_cs.py and stats_md.py. A rule the file breaks is a
 SchemaError that names it. Standard library only."""
