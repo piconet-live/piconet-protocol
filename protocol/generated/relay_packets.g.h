@@ -27,6 +27,7 @@ inline constexpr std::size_t MAX_FRAMES_PER_PACKET = 20;
 inline constexpr std::size_t MAX_PAYLOAD = 1200;
 inline constexpr std::size_t KEY_SIZE = 8;
 inline constexpr std::uint8_t TAKES_SEAT_ROWS = 1;  // TakesFlags
+inline constexpr std::uint8_t TAKES_AHEAD = 2;  // TakesFlags
 inline constexpr std::uint8_t JOINED_RETURNING = 1;  // JoinedFlags
 inline constexpr std::uint8_t JOINED_OVER = 2;  // JoinedFlags
 inline constexpr std::uint8_t JOINED_SPECTATOR = 4;  // JoinedFlags
@@ -169,10 +170,11 @@ struct Over
   std::uint32_t frame = 0;
 };
 
-// The sender's game takes what Flags names (TakesFlags; sent before every Join and Ready). A relay whose race heard
-// SeatRows from every player seat's game before its go keeps that race's late inputs for their own frames (up to its
-// cap) and sends SeatRows; a race without it, and a relay that does not know this packet (it drops it), race as before:
-// whole official frames only, a late input replaced by the seat's latest.
+// The sender's game takes what Flags names (TakesFlags; sent before every Join and Ready, and in the race every 250 ms
+// and when it changes, saying Ahead). A relay whose race heard SeatRows from every player seat's game before its go
+// keeps that race's late inputs for their own frames (up to its cap) from a seat whose game last said Ahead (from the
+// seat's own address) and sends SeatRows; a race without it, and a relay that does not know this packet (it drops it),
+// race as before: whole official frames only, a late input replaced by the seat's latest.
 struct Takes
 {
   std::uint64_t token = 0;

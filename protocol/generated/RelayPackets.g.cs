@@ -411,7 +411,7 @@ public sealed record SeatBack(byte Seat, uint Frame, ulong Key = 0) : RelayPacke
 /// <summary>The sender's race is over on official steps before step Frame (its race-over test said so): the race has ended, and no seat comes back into it from now on.</summary>
 public sealed record Over(ulong Token, uint Frame, ulong Cookie = 0) : RelayPacket(PacketType.Over);
 
-/// <summary>The sender's game takes what Flags names (TakesFlags; sent before every Join and Ready). A relay whose race heard SeatRows from every player seat's game before its go keeps that race's late inputs for their own frames (up to its cap) and sends SeatRows; a race without it, and a relay that does not know this packet (it drops it), race as before: whole official frames only, a late input replaced by the seat's latest.</summary>
+/// <summary>The sender's game takes what Flags names (TakesFlags; sent before every Join and Ready, and in the race every 250 ms and when it changes, saying Ahead). A relay whose race heard SeatRows from every player seat's game before its go keeps that race's late inputs for their own frames (up to its cap) from a seat whose game last said Ahead (from the seat's own address) and sends SeatRows; a race without it, and a relay that does not know this packet (it drops it), race as before: whole official frames only, a late input replaced by the seat's latest.</summary>
 public sealed record Takes(ulong Token, byte Flags) : RelayPacket(PacketType.Takes);
 
 /// <summary>Seats' official inputs, final before their frame is (a race whose every game said Takes SeatRows): FirstFrame is at least the relay's whole official frames; seat s's records for frames FirstFrame..FirstFrame+L-1 follow, L its 4 bits (seats 0-15 in Lengths0, 16-29 in Lengths1, seat s at bit 4 x (s mod 16)), seat after seat in seat order, Count in all. Final: the same records come again in Official frames. Deadline: the frames whose deadline had passed on the relay (each closed, or waiting only for seats whose input is late). Sent while a frame waits for a seat.</summary>
@@ -422,6 +422,9 @@ public static class TakesFlags
 {
     /// <summary>SeatRows, and official frames that close only once every seat's input for them is final: a late input within the relay's cap is its own frame's.</summary>
     public const byte SeatRows = 1;
+
+    /// <summary>The game runs ahead of the official frames now, on predictions (its race's steps under rollback): its late input is waited for up to the cap. Without it (the countdown, the results: in lockstep, each input sent as its step runs, after the official frame before) the seat's frames close at their deadline, as before.</summary>
+    public const byte Ahead = 2;
 }
 
 /// <summary>What Joined.Flags says.</summary>
