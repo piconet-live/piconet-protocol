@@ -131,12 +131,12 @@ void ReadTaskbar([[maybe_unused]] P& p, [[maybe_unused]] T* t)
 }
 
 // Debug ("debug"): the test settings (fzgx::Debug says what each does); without the part every one is off. Takes
-// testLagMs, jitterMs, upHolds, poseLog, autopilot, blackoutStep, blackoutSeconds, handbackAt, rollbackLog, alterStep,
-// forcePatches, drawnFrames, lateSteps, lateSeats, lateNoise, skipDraws, trace, keepScratch, bufferShare, bufferSteps,
-// replayMemory, replayNear, replayScript, replayEndQuits, hitLog, undoLog, fullScreenWithoutFocus, singleCore, jit,
-// cheats, mods, automation, loadState, userSettings, renderer, auroraShots, auroraScale, auroraLog, classicHudLayout;
-// by hand: forceRollback, clock, redraw, traceStates, dump, slowSteps, undoTrace, standStill, partialRollback,
-// rollbackWorker.
+// testLagMs, jitterMs, upHolds, poseLog, autopilot, autopilotSwing, blackoutStep, blackoutSeconds, handbackAt,
+// rollbackLog, alterStep, forcePatches, drawnFrames, lateSteps, lateSeats, lateNoise, skipDraws, trace, keepScratch,
+// bufferShare, bufferSteps, replayMemory, replayNear, replayScript, replayEndQuits, hitLog, undoLog,
+// fullScreenWithoutFocus, singleCore, jit, cheats, mods, automation, loadState, userSettings, renderer, auroraShots,
+// auroraScale, auroraLog, classicHudLayout; by hand: forceRollback, clock, redraw, traceStates, dump, slowSteps,
+// undoTrace, standStill, partialRollback, rollbackWorker.
 template <typename P, typename T>
 void ReadDebug([[maybe_unused]] P& p, [[maybe_unused]] T* t)
 {
@@ -145,6 +145,7 @@ void ReadDebug([[maybe_unused]] P& p, [[maybe_unused]] T* t)
   p.Wholes("upHolds", &t->up_holds, 0u, 100000u, 3, 3);
   p.Words("poseLog", &t->pose_log);
   p.Flag("autopilot", &t->autopilot);
+  p.Wholes("autopilotSwing", &t->autopilot_swing, 1u, 127u, 2, 2);
   p.Whole("blackoutStep", &t->blackout_step, 1u, 4294967295u);
   p.Whole("blackoutSeconds", &t->blackout_seconds, 1u, 600u);
   p.Whole("handbackAt", &t->handback_at, 1u, 4294967295u);
