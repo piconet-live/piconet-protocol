@@ -37,7 +37,7 @@ class Schema(unittest.TestCase):
     def test_the_schema_loads(self):
         protocol, packets = generate.load()
         self.assertEqual(protocol["version"], 3)
-        self.assertEqual([p.type for p in packets], list(range(1, 14)))
+        self.assertEqual([p.type for p in packets], list(range(1, 16)))  # (14, 15: Takes, SeatRows, 0.7.5)
         official = next(p for p in packets if p.name == "Official")
         self.assertEqual((official.head, official.records.seats.name), (17, "PlayerSeats"))
 
@@ -65,7 +65,7 @@ class Schema(unittest.TestCase):
         protocol, packets = generate.load()
         self.assertEqual(protocol["key_size"], 8)
         self.assertEqual([p.name for p in packets if p.from_relay],
-                         ["Pong", "Joined", "Go", "Official", "Desync", "SeatLeft", "SeatBack"])
+                         ["Pong", "Joined", "Go", "Official", "Desync", "SeatLeft", "SeatBack", "SeatRows"])
         self.assertIn("SeatBack p => p with { Key = key },", generate.codec_cs.emit(protocol, packets))
         self.assertIn("is the first field", self.error(
             '{ name = "Key", type = "u64", default = 0 }, { name = "Frame", type = "u32" }]',
