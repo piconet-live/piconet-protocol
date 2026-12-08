@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // The status board's generated C++ header (protocol/generated/status_board.g.h): its header's making and taking,
 // each block's round trip, the ring's overwrite-oldest, and torn reads under stress, by two threads and by two
 // processes sharing a file mapping. With --write FILE it writes the known board the C# test and test_board.py read;

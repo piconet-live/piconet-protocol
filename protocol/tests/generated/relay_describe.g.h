@@ -87,6 +87,16 @@ inline std::string Describe(const Over& p)
   return std::string("Over") + " Token=" + std::to_string(p.token) + " Frame=" + std::to_string(p.frame) + " Cookie=" + std::to_string(p.cookie);
 }
 
+inline std::string Describe(const Takes& p)
+{
+  return std::string("Takes") + " Token=" + std::to_string(p.token) + " Flags=" + std::to_string(static_cast<unsigned>(p.flags));
+}
+
+inline std::string Describe(const SeatRows& p)
+{
+  return std::string("SeatRows") + " Deadline=" + std::to_string(p.deadline) + " FirstFrame=" + std::to_string(p.first_frame) + " PlayerSeats=" + std::to_string(p.player_seats) + " Lengths0=" + std::to_string(p.lengths0) + " Lengths1=" + std::to_string(p.lengths1) + " Count=" + std::to_string(static_cast<unsigned>(p.count)) + " Records=" + Hex(p.records) + " Key=" + std::to_string(p.key);
+}
+
 inline std::string Describe(const Packet& packet)
 {
   return std::visit([](const auto& p) { return Describe(p); }, packet);

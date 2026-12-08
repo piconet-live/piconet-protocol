@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """A host's rules (rules.toml), loaded and checked: every rule in the operator's order, with its range, and the rules
 the games apply with their race block's words. generate.py hands the result to rules_cs.py and rules_cxx.py; the
 runner's port/facts/generate.py takes the words' offsets and the limits from `names`. A rule the file breaks is a

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The replay file's schema (replay.toml), loaded and laid out: the versions and their features, the fixed parts'
 fields at their offsets, the lineup's block, the step's size from the relay's record (relay.toml), and the header's
 and the results' JSON members. generate.py hands the result to replay_cxx.py, replay_cs.py and replay_py.py. A rule

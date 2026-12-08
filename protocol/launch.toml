@@ -158,7 +158,10 @@ cs_order = ["autopilot", "testLagMs"]
 member = [
     { key = "testLagMs", type = "whole", to = "lag_ms", low = 0, high = 10000, cs = { name = "TestLagMs", write = "positive" } },
     { key = "jitterMs", type = "whole", to = "jitter_ms", low = 0, high = 10000 },
+    { key = "upHolds", type = "wholes", to = "up_holds", low = 0, high = 100000, least = 3, most = 3 },
+    { key = "poseLog", type = "text", to = "pose_log" },
     { key = "autopilot", type = "bool", to = "autopilot", cs = { name = "Autopilot", write = "true" } },
+    { key = "autopilotSwing", type = "wholes", to = "autopilot_swing", low = 1, high = 127, least = 2, most = 2 },
     { key = "blackoutStep", type = "whole", to = "blackout_step", low = 1, high = 4294967295 },
     { key = "blackoutSeconds", type = "whole", to = "blackout_seconds", low = 1, high = 600 },
     { key = "handbackAt", type = "whole", to = "handback_at", low = 1, high = 4294967295 },

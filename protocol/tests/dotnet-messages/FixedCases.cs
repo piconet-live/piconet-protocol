@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 namespace MessageVectors;
 
 /// <summary>The vectors' fixed cases: what the launcher's own tests send it as a coordinator (piconet-launcher
@@ -182,6 +185,11 @@ internal static class FixedCases
         ("server", "{\"type\":\"welcome\",\"playerId\":\"p\",\"renames\":TRUE}"),
         ("server", "{\"type\":\"matchStart\",\"matchId\":\"m\",\"relay\":{\"id\":\"r\",\"host\":\"h\",\"port\":1},\"token\":\"t\",\"seat\":0,\"setup\":{\"course\":1,\"laps\":3,\"seats\":[],\"shuffleSeed\":4294967295,\"cpuSeed\":\"4294967295\",\"rules\":{\"cpuLevel\":\"5\",\"restore\":true}}}"),
         ("client", "{\"type\":\"hello\",\"name\":\"ANA\",\"version\":3,\"build\":\"a/b/c\",\"voteCounts\":true,\"statPacks\":true,\"pings\":true,\"notices\":true,\"key\":\"k\",\"line\":\"0.7\",\"modes\":2}"),
+        // the rolling start on the racing lines: the native game's hello says it; a race's set-up names it only when true
+        ("client", "{\"type\":\"hello\",\"name\":\"ANA\",\"version\":3,\"build\":\"a/b/c\",\"voteCounts\":true,\"line\":\"0.7\",\"modes\":3,\"rejoins\":true,\"rollingLines\":true}"),
+        ("client", "{\"type\":\"hello\",\"name\":\"ANA\",\"version\":3,\"voteCounts\":true,\"rollingLines\":false}"),
+        ("server", "{\"type\":\"matchStart\",\"matchId\":\"m\",\"relay\":{\"id\":\"r\",\"host\":\"h\",\"port\":1},\"token\":\"t\",\"seat\":0,\"setup\":{\"course\":25,\"laps\":3,\"seats\":[],\"shuffleSeed\":1,\"cpuSeed\":2,\"rollingLines\":true}}"),
+        ("server", "{\"type\":\"matchStart\",\"matchId\":\"m\",\"relay\":{\"id\":\"r\",\"host\":\"h\",\"port\":1},\"token\":\"t\",\"seat\":0,\"setup\":{\"course\":25,\"laps\":3,\"seats\":[],\"shuffleSeed\":1,\"cpuSeed\":2,\"rollingLines\":false}}"),
         ("client", "{\"type\":\"queue\",\"machine\":3,\"color\":{\"r\":1,\"g\":2,\"b\":3},\"setting\":50}"),
         ("client", "{\"type\":\"leaveQueue\"}"),
         ("client", "{\"type\":\"leaveQueue\",\"x\":1}"),

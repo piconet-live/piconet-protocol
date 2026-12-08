@@ -87,6 +87,7 @@ public static class ReplayFormat
         public const string RubberBand = "rubberBand";
         public const string SimGenerator = "simGenerator";
         public const string WreckSlide = "wreckSlide";
+        public const string RollingLines = "rollingLines";
         public const string ModSha1 = "mod_sha1";
         public const string ModCommit = "mod_commit";
         public const string Game = "game";

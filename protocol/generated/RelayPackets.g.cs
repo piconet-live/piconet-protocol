@@ -40,6 +40,8 @@ public static class RelayProtocol
         SeatLeft p => EncodeSeatLeft(p),
         SeatBack p => EncodeSeatBack(p),
         Over p => EncodeOver(p),
+        Takes p => EncodeTakes(p),
+        SeatRows p => EncodeSeatRows(p),
         _ => throw new ArgumentException($"unknown packet {packet.GetType().Name}", nameof(packet)),
     };
 
@@ -54,6 +56,7 @@ public static class RelayProtocol
         Desync p => p with { Key = key },
         SeatLeft p => p with { Key = key },
         SeatBack p => p with { Key = key },
+        SeatRows p => p with { Key = key },
         _ => packet,
     };
 
@@ -65,7 +68,8 @@ public static class RelayProtocol
             or PacketType.Official
             or PacketType.Desync
             or PacketType.SeatLeft
-            or PacketType.SeatBack;
+            or PacketType.SeatBack
+            or PacketType.SeatRows;
 
     /// <summary>The relay protocol version of a packet from another version of the game or relay (null: this version,
     /// or not a relay packet).</summary>
@@ -95,6 +99,8 @@ public static class RelayProtocol
             PacketType.SeatLeft => DecodeSeatLeft(b),
             PacketType.SeatBack => DecodeSeatBack(b),
             PacketType.Over => DecodeOver(b),
+            PacketType.Takes => DecodeTakes(b),
+            PacketType.SeatRows => DecodeSeatRows(b),
             _ => null,
         };
     }
@@ -306,6 +312,43 @@ public static class RelayProtocol
 
     private static Over? DecodeOver(ReadOnlySpan<byte> b) =>
         b.Length == 20 ? new Over(BinaryPrimitives.ReadUInt64BigEndian(b[0..]), BinaryPrimitives.ReadUInt32BigEndian(b[16..]), BinaryPrimitives.ReadUInt64BigEndian(b[8..])) : null;
+
+    private static byte[] EncodeTakes(Takes p)
+    {
+        var a = Start(PacketType.Takes, 9);
+        var b = a.AsSpan(HeaderSize);
+        BinaryPrimitives.WriteUInt64BigEndian(b[0..], p.Token);
+        b[8] = p.Flags;
+        return a;
+    }
+
+    private static Takes? DecodeTakes(ReadOnlySpan<byte> b) =>
+        b.Length == 9 ? new Takes(BinaryPrimitives.ReadUInt64BigEndian(b[0..]), b[8]) : null;
+
+    private static byte[] EncodeSeatRows(SeatRows p)
+    {
+        var a = Start(PacketType.SeatRows, 37 + p.Records.Length);
+        var b = a.AsSpan(HeaderSize);
+        BinaryPrimitives.WriteUInt64BigEndian(b[0..], p.Key);
+        BinaryPrimitives.WriteUInt32BigEndian(b[8..], p.Deadline);
+        BinaryPrimitives.WriteUInt32BigEndian(b[12..], p.FirstFrame);
+        BinaryPrimitives.WriteUInt32BigEndian(b[16..], p.PlayerSeats);
+        BinaryPrimitives.WriteUInt64BigEndian(b[20..], p.Lengths0);
+        BinaryPrimitives.WriteUInt64BigEndian(b[28..], p.Lengths1);
+        b[36] = (byte)p.Count;
+        p.Records.CopyTo(b[37..]);
+        return a;
+    }
+
+    private static SeatRows? DecodeSeatRows(ReadOnlySpan<byte> b)
+    {
+        if (b.Length < 37)
+        {
+            return null;
+        }
+        int count = b[36];
+        return b.Length == 37 + (count * RecordSize) ? new SeatRows(BinaryPrimitives.ReadUInt32BigEndian(b[8..]), BinaryPrimitives.ReadUInt32BigEndian(b[12..]), BinaryPrimitives.ReadUInt32BigEndian(b[16..]), BinaryPrimitives.ReadUInt64BigEndian(b[20..]), BinaryPrimitives.ReadUInt64BigEndian(b[28..]), count, b[37..].ToArray(), BinaryPrimitives.ReadUInt64BigEndian(b[0..])) : null;
+    }
 }
 
 public enum PacketType : byte
@@ -323,6 +366,8 @@ public enum PacketType : byte
     SeatLeft = 11,
     SeatBack = 12,
     Over = 13,
+    Takes = 14,
+    SeatRows = 15,
 }
 
 public abstract record RelayPacket(PacketType Type);
@@ -365,6 +410,22 @@ public sealed record SeatBack(byte Seat, uint Frame, ulong Key = 0) : RelayPacke
 
 /// <summary>The sender's race is over on official steps before step Frame (its race-over test said so): the race has ended, and no seat comes back into it from now on.</summary>
 public sealed record Over(ulong Token, uint Frame, ulong Cookie = 0) : RelayPacket(PacketType.Over);
+
+/// <summary>The sender's game takes what Flags names (TakesFlags; sent before every Join and Ready, and in the race every 250 ms and when it changes, saying Ahead). A relay whose race heard SeatRows from every player seat's game before its go keeps that race's late inputs for their own frames (up to its cap) from a seat whose game last said Ahead (from the seat's own address) and sends SeatRows; a race without it, and a relay that does not know this packet (it drops it), race as before: whole official frames only, a late input replaced by the seat's latest.</summary>
+public sealed record Takes(ulong Token, byte Flags) : RelayPacket(PacketType.Takes);
+
+/// <summary>Seats' official inputs, final before their frame is (a race whose every game said Takes SeatRows): FirstFrame is at least the relay's whole official frames; seat s's records for frames FirstFrame..FirstFrame+L-1 follow, L its 4 bits (seats 0-15 in Lengths0, 16-29 in Lengths1, seat s at bit 4 x (s mod 16)), seat after seat in seat order, Count in all. Final: the same records come again in Official frames. Deadline: the frames whose deadline had passed on the relay (each closed, or waiting only for seats whose input is late). Sent while a frame waits for a seat.</summary>
+public sealed record SeatRows(uint Deadline, uint FirstFrame, uint PlayerSeats, ulong Lengths0, ulong Lengths1, int Count, byte[] Records, ulong Key = 0) : RelayPacket(PacketType.SeatRows);
+
+/// <summary>What Takes.Flags says the sender's game takes.</summary>
+public static class TakesFlags
+{
+    /// <summary>SeatRows, and official frames that close only once every seat's input for them is final: a late input within the relay's cap is its own frame's.</summary>
+    public const byte SeatRows = 1;
+
+    /// <summary>The game runs ahead of the official frames now, on predictions (its race's steps under rollback): its late input is waited for up to the cap. Without it (the countdown, the results: in lockstep, each input sent as its step runs, after the official frame before) the seat's frames close at their deadline, as before.</summary>
+    public const byte Ahead = 2;
+}
 
 /// <summary>What Joined.Flags says.</summary>
 public static class JoinedFlags

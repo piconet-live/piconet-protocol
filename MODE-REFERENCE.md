@@ -184,7 +184,7 @@ game counts it, 100 a full machine.
 
 | Written | What it does | Range |
 |---|---|---|
-| `rolling_start 1000 km/h;` `rolling_start;` | Every machine moves at this speed from the first picture, with full energy, a CPU steering it through the countdown at 60% accelerator with no boost or attacks; every pad takes over at GO | 0 to 9000 km/h (above with `seat_speed_open;`); 1000 if left out |
+| `rolling_start 1000 km/h;` `rolling_start;` | Every machine moves at this speed from the first picture, with full energy, a CPU steering it through the countdown at 60% accelerator with no boost or attacks; every pad takes over at GO. The pack starts far enough behind the grid that the leader reaches the line at about GO, each machine on one of the course's four racing lines by its place on the grid (1st on the first, 2nd on the second, 5th on the first again), held to it until GO. In an online race where a racer's game lacks this start, and with `start_gap`, the machines roll from their grid spots instead | 0 to 9000 km/h (above with `seat_speed_open;`); 1000 if left out |
 | `seat_speed_open;` | `seat.speed` and `rolling_start` may go past 9000 km/h. A 0.6.0 game cannot race a mode with it | |
 | `max_speed_open;` | `seat.stat.max_speed` may go past a stat pack's 4, to 10,000. A 0.6.0 game cannot race a mode with it | |
 | `start_gap 200 m;` | Machines start this many metres apart, going back from the line in grid order across three lanes; at most the lap over the racers, so the field fits one lap. Every machine starts behind the line, and its first crossing counts no lap. `0` puts everyone on one spot with contact off from the first step, and refuses `contact on`. Above 0 and below 12.9 m (the game's grid step) needs `contact off` | 0 to 10,000 m |

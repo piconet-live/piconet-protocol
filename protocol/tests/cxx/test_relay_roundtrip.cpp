@@ -4,7 +4,9 @@
 // (recorded by the parity tests that compared the codecs before the swap); the
 // game's own packets are among its lines, so a change of the wire the game speaks fails here.
 //   test_relay_roundtrip VECTORS.tsv
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 #include "relay_describe.g.h"
 #include "relay_packets.g.h"

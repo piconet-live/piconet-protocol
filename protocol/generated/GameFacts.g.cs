@@ -133,6 +133,12 @@ public static class GameFacts
         /// <summary>packet type: a game's race is over on official steps: no seat comes back from here</summary>
         public const byte PacketOver = 13;
 
+        /// <summary>packet type: the game takes seat rows (late inputs kept for their own frames)</summary>
+        public const byte PacketTakes = 14;
+
+        /// <summary>packet type: seats' official records final before their whole frame</summary>
+        public const byte PacketSeatRows = 15;
+
         /// <summary>bytes after the header: a ping</summary>
         public const int LenPing = 12;
 
@@ -174,6 +180,12 @@ public static class GameFacts
 
         /// <summary>bytes after the header: an over</summary>
         public const int LenOver = 20;
+
+        /// <summary>bytes after the header: a takes</summary>
+        public const int LenTakes = 9;
+
+        /// <summary>bytes after the header and the seat's key: seat rows before their records</summary>
+        public const int LenSeatRowsHead = 29;
 
         /// <summary>steps one packet carries at most</summary>
         public const uint MaxFrames = 20;

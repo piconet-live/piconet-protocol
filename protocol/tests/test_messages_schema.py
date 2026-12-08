@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """messages.toml's rules (messages.py) and what its emitters write (messages_cs.py, messages_cxx.py). That the generated
 files are current is test_generate.py's; that the C# records equal the file, and the codecs the vectors, check.sh's
 (tests/dotnet-messages, tests/cxx/test_lobby_messages.cpp). No build."""

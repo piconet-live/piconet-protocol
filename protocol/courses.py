@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The courses' names (courses.toml), loaded and checked. generate.py hands the result to courses_cs.py (Online.Protocol's
 CourseTable) and courses_cxx.py (the game's fzgx::courses). A rule the file breaks is a SchemaError that names it.
 Standard library only."""

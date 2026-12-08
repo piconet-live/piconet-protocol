@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The launch file's schema (launch.toml), loaded and checked: its parts (the file and the objects in it), each
 part's members with their types, ranges and the C# writer's rules. generate.py hands the
 result to launch_cxx.py and launch_cs.py. A rule the schema breaks is a SchemaError that names it. Standard library

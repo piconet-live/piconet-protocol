@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The site's and the service's custom properties (generated/theme.g.css) from the look's tokens (theme.py): one
 :root block, each token under its name (--on-accent): the colours by one name each (theme.opaque_colours), a tint as
 rgba, a size in px (a number as it is), a duration in ms, the easing as cubic-bezier, a shadow."""

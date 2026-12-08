@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // The generated C++ codec of the lobby link (generated/lobby_messages.g.h) over the vectors that C# wrote
 // (tests/vectors/messages/messages.tsv, tests/dotnet-messages): every line's input is read as C# reads it and written
 // again as C# writes it, byte for byte ("=": the input itself; "!": no message; "~": a message that cannot be written).

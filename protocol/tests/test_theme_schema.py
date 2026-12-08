@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """theme.tokens.json's rules (theme.py) and what the look's emitters write (theme_axaml.py, theme_cxx.py,
 theme_css.py). That the generated files are current is test_generate.py's. No build."""
 import json

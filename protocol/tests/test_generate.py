@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The generator's own rules: what the schema may say, and that a stale generated file is found. No game, no build.
 The facts table's wire rows take their values from this schema (port/facts/generate.py schema_names); the round trip
 of the generated C++ codec over the vectors is tests/cxx (check.sh)."""
@@ -34,7 +37,7 @@ class Schema(unittest.TestCase):
     def test_the_schema_loads(self):
         protocol, packets = generate.load()
         self.assertEqual(protocol["version"], 3)
-        self.assertEqual([p.type for p in packets], list(range(1, 14)))
+        self.assertEqual([p.type for p in packets], list(range(1, 16)))  # (14, 15: Takes, SeatRows, 0.7.5)
         official = next(p for p in packets if p.name == "Official")
         self.assertEqual((official.head, official.records.seats.name), (17, "PlayerSeats"))
 
@@ -62,7 +65,7 @@ class Schema(unittest.TestCase):
         protocol, packets = generate.load()
         self.assertEqual(protocol["key_size"], 8)
         self.assertEqual([p.name for p in packets if p.from_relay],
-                         ["Pong", "Joined", "Go", "Official", "Desync", "SeatLeft", "SeatBack"])
+                         ["Pong", "Joined", "Go", "Official", "Desync", "SeatLeft", "SeatBack", "SeatRows"])
         self.assertIn("SeatBack p => p with { Key = key },", generate.codec_cs.emit(protocol, packets))
         self.assertIn("is the first field", self.error(
             '{ name = "Key", type = "u64", default = 0 }, { name = "Frame", type = "u32" }]',

@@ -2,7 +2,9 @@
 // The relay protocol's packets: a struct per packet, its encoder, and its decoder on the body (what
 // follows the header's mark, version and type). Every number big-endian; a body of another length decodes
 // to nothing.
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 #pragma once
 
@@ -24,6 +26,8 @@ inline constexpr std::size_t RECORD_SIZE = 6;
 inline constexpr std::size_t MAX_FRAMES_PER_PACKET = 20;
 inline constexpr std::size_t MAX_PAYLOAD = 1200;
 inline constexpr std::size_t KEY_SIZE = 8;
+inline constexpr std::uint8_t TAKES_SEAT_ROWS = 1;  // TakesFlags
+inline constexpr std::uint8_t TAKES_AHEAD = 2;  // TakesFlags
 inline constexpr std::uint8_t JOINED_RETURNING = 1;  // JoinedFlags
 inline constexpr std::uint8_t JOINED_OVER = 2;  // JoinedFlags
 inline constexpr std::uint8_t JOINED_SPECTATOR = 4;  // JoinedFlags
@@ -44,6 +48,8 @@ enum class Type : std::uint8_t
   SeatLeft = 11,
   SeatBack = 12,
   Over = 13,
+  Takes = 14,
+  SeatRows = 15,
 };
 
 // Round-trip measurement; the relay answers with a Pong carrying the same values. Token: a game's own (its Pong then
@@ -164,7 +170,35 @@ struct Over
   std::uint32_t frame = 0;
 };
 
-using Packet = std::variant<Ping, Pong, Join, Joined, Ready, Go, Input, Official, Checksum, Desync, SeatLeft, SeatBack, Over>;
+// The sender's game takes what Flags names (TakesFlags; sent before every Join and Ready, and in the race every 250 ms
+// and when it changes, saying Ahead). A relay whose race heard SeatRows from every player seat's game before its go
+// keeps that race's late inputs for their own frames (up to its cap) from a seat whose game last said Ahead (from the
+// seat's own address) and sends SeatRows; a race without it, and a relay that does not know this packet (it drops it),
+// race as before: whole official frames only, a late input replaced by the seat's latest.
+struct Takes
+{
+  std::uint64_t token = 0;
+  std::uint8_t flags = 0;
+};
+
+// Seats' official inputs, final before their frame is (a race whose every game said Takes SeatRows): FirstFrame is at
+// least the relay's whole official frames; seat s's records for frames FirstFrame..FirstFrame+L-1 follow, L its 4 bits
+// (seats 0-15 in Lengths0, 16-29 in Lengths1, seat s at bit 4 x (s mod 16)), seat after seat in seat order, Count in
+// all. Final: the same records come again in Official frames. Deadline: the frames whose deadline had passed on the
+// relay (each closed, or waiting only for seats whose input is late). Sent while a frame waits for a seat.
+struct SeatRows
+{
+  std::uint64_t key = 0;
+  std::uint32_t deadline = 0;
+  std::uint32_t first_frame = 0;
+  std::uint32_t player_seats = 0;
+  std::uint64_t lengths0 = 0;
+  std::uint64_t lengths1 = 0;
+  std::uint8_t count = 0;
+  std::vector<std::uint8_t> records;
+};
+
+using Packet = std::variant<Ping, Pong, Join, Joined, Ready, Go, Input, Official, Checksum, Desync, SeatLeft, SeatBack, Over, Takes, SeatRows>;
 
 namespace detail
 {
@@ -472,6 +506,57 @@ inline std::optional<Over> DecodeOver(const std::uint8_t* body, std::size_t len)
   return p;
 }
 
+inline std::vector<std::uint8_t> Encode(const Takes& p)
+{
+  auto out = detail::Start(Type::Takes, 9);
+  detail::Put(out, p.token, 8);
+  detail::Put(out, p.flags, 1);
+  return out;
+}
+
+inline std::optional<Takes> DecodeTakes(const std::uint8_t* body, std::size_t len)
+{
+  if (len != 9)
+    return std::nullopt;
+  Takes p;
+  p.token = static_cast<std::uint64_t>(detail::Get(body + 0, 8));
+  p.flags = static_cast<std::uint8_t>(detail::Get(body + 8, 1));
+  return p;
+}
+
+inline std::vector<std::uint8_t> Encode(const SeatRows& p)
+{
+  auto out = detail::Start(Type::SeatRows, 37);
+  detail::Put(out, p.key, 8);
+  detail::Put(out, p.deadline, 4);
+  detail::Put(out, p.first_frame, 4);
+  detail::Put(out, p.player_seats, 4);
+  detail::Put(out, p.lengths0, 8);
+  detail::Put(out, p.lengths1, 8);
+  detail::Put(out, p.count, 1);
+  out.insert(out.end(), p.records.begin(), p.records.end());
+  return out;
+}
+
+inline std::optional<SeatRows> DecodeSeatRows(const std::uint8_t* body, std::size_t len)
+{
+  if (len < 37)
+    return std::nullopt;
+  const std::size_t count = body[36];
+  if (len != 37 + count * RECORD_SIZE)
+    return std::nullopt;
+  SeatRows p;
+  p.key = static_cast<std::uint64_t>(detail::Get(body + 0, 8));
+  p.deadline = static_cast<std::uint32_t>(detail::Get(body + 8, 4));
+  p.first_frame = static_cast<std::uint32_t>(detail::Get(body + 12, 4));
+  p.player_seats = static_cast<std::uint32_t>(detail::Get(body + 16, 4));
+  p.lengths0 = static_cast<std::uint64_t>(detail::Get(body + 20, 8));
+  p.lengths1 = static_cast<std::uint64_t>(detail::Get(body + 28, 8));
+  p.count = static_cast<std::uint8_t>(detail::Get(body + 36, 1));
+  p.records.assign(body + 37, body + len);
+  return p;
+}
+
 // A packet the relay sends a game: its body opens with the seat's key (KEY_SIZE bytes).
 inline constexpr bool FromRelay(Type type)
 {
@@ -481,7 +566,8 @@ inline constexpr bool FromRelay(Type type)
          type == Type::Official ||
          type == Type::Desync ||
          type == Type::SeatLeft ||
-         type == Type::SeatBack;
+         type == Type::SeatBack ||
+         type == Type::SeatRows;
 }
 
 // The version of a packet from another version of the game or relay (none: this version, or no relay packet).
@@ -551,6 +637,14 @@ inline std::optional<Packet> Decode(const std::uint8_t* data, std::size_t len)
     break;
   case Type::Over:
     if (auto p = DecodeOver(body, n))
+      return Packet{std::move(*p)};
+    break;
+  case Type::Takes:
+    if (auto p = DecodeTakes(body, n))
+      return Packet{std::move(*p)};
+    break;
+  case Type::SeatRows:
+    if (auto p = DecodeSeatRows(body, n))
       return Packet{std::move(*p)};
     break;
   default:

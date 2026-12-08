@@ -33,7 +33,9 @@ def emit(s):
     ns = s["codec"]["cxx"]["namespace"]
     steps = s["block"]["steps_a_second"]
     out = [GENERATED, "// A host's rules the games apply (protocol/rules.toml): the race block's words and how a match start's",
-           "// \"rules\" become them.", "// SPDX-License-Identifier: GPL-3.0-or-later", "", "#pragma once", "",
+           "// \"rules\" become them.", "// SPDX-License-Identifier: MPL-2.0",
+           "// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not",
+           "// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.", "", "#pragma once", "",
            "#include <algorithm>", "#include <array>", "#include <cstdint>", "", f"namespace {ns}", "{",
            f"inline constexpr std::uint32_t RACE_SIZE = {s['block']['size']}u;",
            f"inline constexpr std::uint32_t STEPS_A_SECOND = {steps}u;"]
@@ -103,7 +105,9 @@ def emit_host(s, named):
     out = [HOST_GENERATED,
            "// A host's rules whole (protocol/rules.toml), as Online.Protocol's HostRules holds them: each rule's name, the",
            "// label a player's panel shows, whom it concerns, what it is, its range and Quick Play's value.",
-           "// SPDX-License-Identifier: GPL-3.0-or-later", "", "#pragma once", "", "#include <array>", "#include <cstdint>",
+           "// SPDX-License-Identifier: MPL-2.0",
+           "// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not",
+           "// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.", "", "#pragma once", "", "#include <array>", "#include <cstdint>",
            "#include <string_view>", "", f"namespace {ns}", "{",
            "// Online.Protocol RuleReach and RuleKind, in their order",
            "enum class Reach : std::uint8_t", "{", "  " + ", ".join(REACHES_CXX.values()), "};",

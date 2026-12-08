@@ -8,7 +8,9 @@ def emit(t):
     api = t["api"]
     out = [GENERATED,
            "// The game mode system's api, its operations and words (protocol/modes.toml; the package: formats.md section 9).",
-           "// SPDX-License-Identifier: GPL-3.0-or-later", "", "#pragma once", "", "#include <cstdint>", "",
+           "// SPDX-License-Identifier: MPL-2.0",
+           "// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not",
+           "// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.", "", "#pragma once", "", "#include <cstdint>", "",
            f"namespace {t['namespace_cxx']}", "{",
            "// the newest rule set this build runs (a package carries its rule set as its api), the newest game version",
            "// this table knows, and the limits (language 11.1)",

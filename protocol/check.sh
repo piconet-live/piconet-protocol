@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # The protocol folder's checks: the generated files are current, the generator's rules hold, the generated relay
 # codecs give the vectors' packets and bytes in both directions (relay version 3 as 0.4.0 speaks it), and the status
 # board's two views agree and hold under stress, and the lobby link's messages are Online.Protocol's and the C++

@@ -240,7 +240,9 @@ def emit(s):
              "// The replay file (.fzrp): its constants, the version a race's features make, the lineup and a result,",
              "// a file's parts (Parse) and the writer's parts. Every number big-endian. What each reader refuses is",
              "// its own (protocol/formats.md section 1).",
-             "// SPDX-License-Identifier: GPL-3.0-or-later", "", "#pragma once", "",
+             "// SPDX-License-Identifier: MPL-2.0",
+             "// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not",
+             "// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.", "", "#pragma once", "",
              "#include <array>", "#include <bit>", "#include <cstddef>", "#include <cstdint>", "#include <cstring>",
              "#include <optional>", "#include <string>", "#include <string_view>", "#include <vector>", "",
              f"namespace {ns}", "{"]

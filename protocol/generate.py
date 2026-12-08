@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The protocol's contracts, generated: one schema (relay.toml) of the relay's UDP packets, written out as a C# codec
 and a C++ header, one (board.toml) of the status board between the launcher and a running game, written out as a C#
 view and a C++ header, one (replay.toml) of the replay file, written out as a C++ reader and writer, a C# reader and

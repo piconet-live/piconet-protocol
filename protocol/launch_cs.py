@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The launch file's C# writer generate.py writes: the limits (LaunchFormat), and for each part the launcher writes a
 record of the members it writes, whose ToJson writes them in the schema's `cs_order`, each by its `write` rule
 (launch.toml). What a member's value is (a setting's word, a picture the game would take) is the launcher's own

@@ -2,7 +2,9 @@
 // The replay file (.fzrp): its constants, the version a race's features make, the lineup and a result,
 // a file's parts (Parse) and the writer's parts. Every number big-endian. What each reader refuses is
 // its own (protocol/formats.md section 1).
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 #pragma once
 
@@ -115,6 +117,7 @@ inline constexpr std::uint32_t FLOW_DEFAULT = 0;
 inline constexpr const char* RUBBER_BAND = "rubberBand";
 inline constexpr const char* SIM_GENERATOR = "simGenerator";
 inline constexpr const char* WRECK_SLIDE = "wreckSlide";
+inline constexpr const char* ROLLING_LINES = "rollingLines";
 inline constexpr const char* MOD_SHA1 = "mod_sha1";  // the bundle's image
 inline constexpr const char* MOD_COMMIT = "mod_commit";  // the commit the image was built from
 inline constexpr const char* GAME = "game";  // the disc's ID, GFZE01 (absent: the fork's, which ran only this game)

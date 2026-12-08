@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """stats.toml's rules (stats.py) and what the stat tables' emitters write (stats_md.py's splice, the numbers' texts).
 That the generated files and pages are current is test_generate.py's; that the programs' lists are the handbook's,
 StatPackRulesTests, StatPackConstantsTests and the core's tests. No game, no build."""

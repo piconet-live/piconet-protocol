@@ -61,6 +61,13 @@ changes on Piconet's [Discord](https://discord.gg/DcauFmsGh) first. The details 
 
 ## Licence
 
-GPL-3.0-or-later (`LICENSE`). The profanity lists in `net/src/Online.Protocol/Chat/` are MIT, from
-dsojevic/profanity-list (their licence beside them); the stat packs in `protocol/packs/` are published with their
-authors' permission, as each file's head says.
+The Piconet authors' work here is under the Mozilla Public License 2.0 (`LICENSE`). Earlier commits and the releases
+made from them were published under GPL-3.0-or-later and stay under it. Source files carry
+`SPDX-License-Identifier: MPL-2.0` and the licence's Exhibit A notice; for the schemas, vectors, documents and the
+generated files that carry none, the notice is here:
+
+> This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+> distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+The profanity lists in `net/src/Online.Protocol/Chat/` are MIT, from dsojevic/profanity-list (their licence beside
+them); the stat packs in `protocol/packs/` are published with their authors' permission, as each file's head says.

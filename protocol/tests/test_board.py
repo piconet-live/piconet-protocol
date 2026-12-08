@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The status board's schema rules (board.py), and that both generated files place every block and word where the
 schema's layout does. The byte-level proof between the languages is tests/cxx/test_board.cpp and tests/dotnet-board
 (check.sh): each reads the known board the other wrote, and a C++ game process writes while C# reads."""

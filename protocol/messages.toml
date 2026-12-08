@@ -73,6 +73,7 @@ members = [
     { name = "rejoins", type = "bool", default = 'false', omit = "default" },
     { name = "avatar", type = "string?", default = 'null' },
     { name = "broadcast", type = "string?", default = 'null' },
+    { name = "rollingLines", type = "bool", default = 'false', omit = "default" },
 ]
 
 [[record]]
@@ -859,6 +860,7 @@ members = [
     { name = "packs", type = "list<StatPackWire>?", default = 'null' },
     { name = "grid", type = "list<int>?", default = 'null' },
     { name = "mode", type = "ModeStart?", default = 'null' },
+    { name = "rollingLines", type = "bool", default = 'false', omit = "default" },
 ]
 
 [[record]]

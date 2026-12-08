@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The host's rules' schema (rules.toml): what it may say, the words of the race block it gives, and the numbers the
 runner's facts table takes from it. No game, no build; check.sh compiles the generated C++ header."""
 import os

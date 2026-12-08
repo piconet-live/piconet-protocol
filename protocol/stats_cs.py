@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The stat pack's C# lists generate.py writes: generated/StatTables.g.cs, the rows of StatPackRules.All (the ranges)
 and StatPackConstants.All (the code constants) and the slots' count, as parts of those two classes (the rest of
 each: net/src/Online.Protocol/StatPackRules.cs, StatPackConstants.cs)."""

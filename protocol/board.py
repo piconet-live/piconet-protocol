@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The status board's schema (board.toml), loaded and laid out: every block's and record's fields at their offsets,
 the blocks on their lines, the board's size. generate.py hands the result to board_cs.py and board_cxx.py. A rule
 the schema breaks is a SchemaError that names it. Standard library only."""

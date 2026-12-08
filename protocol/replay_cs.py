@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The replay file's C# reader generate.py writes: the constants (marks, versions, sizes, limits, the JSON members'
 keys), the version a race's features make, the lineup, the results' entries read from their JSON, and ReplayParts: a
 file's parts as far as the file has them, read from the file's head and its end without the steps (a folder of
