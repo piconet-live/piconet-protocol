@@ -1,0 +1,45 @@
+// A machine's results time and a time on the HUD (api 0.7.60): seat.result_time written, read back, given back and held
+// to its top; show_time with its label.
+mode "Results time" { api 0.7.60; about "A vector of seat.result_time and show_time."; }
+
+clock_limit 10s;
+laps unlimited;
+race_waits everyone;
+
+global int seen;     // every seat's results time as read, summed (-1 a seat with none)
+
+rule "Results times" {
+  event every step;
+  when race.started and race.steps >= 1s;
+  do {
+    int n = 20s;
+    for each seat { seat.result_time = n; n += 61; }
+  }
+}
+
+rule "One given back" {
+  event every step;
+  when race.steps >= 2s;
+  do { for each seat where seat.result_time == 1261 { seat.result_time = -1; } }
+}
+
+rule "Past the top" {
+  event every step;
+  when race.steps >= 3s;
+  do { for each seat where seat.result_time == 1383 { seat.result_time = 9999999; } }
+}
+
+rule "Read back" {
+  event every step;
+  do {
+    int sum = 0;
+    for each seat { sum += seat.result_time; }
+    seen = sum;
+  }
+}
+
+rule "Shown as a time" {
+  event each seat;
+  while race.started;
+  do { show_time seat, 3723, "BEST"; }
+}

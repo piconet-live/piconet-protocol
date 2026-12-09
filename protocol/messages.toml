@@ -754,6 +754,7 @@ members = [
     { name = "racers", type = "list<RacerLive>" },
     { name = "scoreKind", type = "string?", default = 'null' },
     { name = "scoreLabel", type = "string?", default = 'null' },
+    { name = "laps", type = "int?", default = 'null' },
 ]
 
 [[record]]

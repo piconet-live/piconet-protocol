@@ -526,6 +526,8 @@ public enum ModeSeatRead : byte
     SideAttacks = 100,
     /// <summary><c>spin_attacks</c></summary>
     SpinAttacks = 101,
+    /// <summary><c>result_time</c></summary>
+    ResultTime = 102,
 }
 
 /// <summary>A read of the race (protocol/modes.toml).</summary>
@@ -754,6 +756,10 @@ public enum ModeAction : byte
     SeatSideAttacks = 96,
     /// <summary><c>seat.spin_attacks</c></summary>
     SeatSpinAttacks = 97,
+    /// <summary><c>seat.result_time</c></summary>
+    SeatResultTime = 98,
+    /// <summary><c>show_time</c></summary>
+    ShowTime = 99,
 }
 
 /// <summary>The vocabulary of one api, by the names a mode file writes (protocol/modes.toml).</summary>
@@ -1100,6 +1106,7 @@ public static partial class ModeWords
         ("pad.boost", ModeSeatRead.PadBoost, ModeType.Bool),
         ("side_attacks", ModeSeatRead.SideAttacks, ModeType.Bool),
         ("spin_attacks", ModeSeatRead.SpinAttacks, ModeType.Bool),
+        ("result_time", ModeSeatRead.ResultTime, ModeType.Int),
     ];
 
     /// <summary>The reads of the race (<c>race.NAME</c>): name, id, type.</summary>
@@ -1219,6 +1226,8 @@ public static partial class ModeWords
         ("race.laps", ModeAction.RaceLaps, [ModeType.Int]),
         ("seat.side_attacks", ModeAction.SeatSideAttacks, [ModeType.Seat, ModeType.Bool]),
         ("seat.spin_attacks", ModeAction.SeatSpinAttacks, [ModeType.Seat, ModeType.Bool]),
+        ("seat.result_time", ModeAction.SeatResultTime, [ModeType.Seat, ModeType.Int]),
+        ("show_time", ModeAction.ShowTime, [ModeType.Seat, ModeType.Int, ModeType.Int, ModeType.Int]),
     ];
 
     /// <summary>The actions that need a running step, which game_start refuses.</summary>
@@ -1263,6 +1272,7 @@ public static partial class ModeWords
             [(ModeAction.HudMoveOff, 1)] = "part",
             [(ModeAction.ShowScore, 3)] = "font",
             [(ModeAction.ShowText, 2)] = "font",
+            [(ModeAction.ShowTime, 3)] = "font",
         };
 
     /// <summary>The actions written with a word between their first two arguments in place of a comma.</summary>
@@ -1323,6 +1333,7 @@ public static partial class ModeWords
             [ModeSeatRead.PadBoost] = 2,
             [ModeSeatRead.SideAttacks] = 3,
             [ModeSeatRead.SpinAttacks] = 3,
+            [ModeSeatRead.ResultTime] = 3,
         };
 
     /// <summary>The reads of the race that arrived after rule set 1, and the rule set each arrived in.</summary>
@@ -1356,6 +1367,8 @@ public static partial class ModeWords
             [ModeAction.RaceLaps] = 3,
             [ModeAction.SeatSideAttacks] = 3,
             [ModeAction.SeatSpinAttacks] = 3,
+            [ModeAction.SeatResultTime] = 3,
+            [ModeAction.ShowTime] = 3,
         };
 
     /// <summary>The values a setup word's argument took after the word itself arrived: (word, argument, value) to

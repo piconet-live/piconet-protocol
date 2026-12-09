@@ -429,6 +429,7 @@ internal static class LobbySchema
         "  racers list<RacerLive>",
         "  scoreKind string? default=null",
         "  scoreLabel string? default=null",
+        "  laps int? default=null",
         "record RaceView",
         "  id string",
         "  relay string",

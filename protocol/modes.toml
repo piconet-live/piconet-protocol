@@ -1458,6 +1458,13 @@ since = 3
 type = "bool"
 doc = """the seat may spin-attack: its own value when a rule wrote seat.spin_attacks since the race's value was last written, else the race's (race.spin_attacks; the setup word spin_attacks its start). The block's engine page (mode.h SPIN_OWN, SPIN_OFF)"""
 
+[[seat_read]]
+name = "result_time"
+id = 102
+since = 3
+type = "int"
+doc = """the time the results list shows for the seat, in steps (60 a second), as the mode gave it with seat.result_time; -1 while the mode has given none (the results then show the seat's own time: its finish, the race's clock at the end, or when it went out). The block's stat record of the seat (mode.h RESULT_TIME)"""
+
 [[race_read]]
 name = "steps"
 id = 0
@@ -2785,3 +2792,22 @@ since = 3
 args = ["seat", "bool"]
 where = """the block's engine page: the seat's bit in SPIN_OWN and SPIN_OFF, which the image's combat_spin (fn_1_287E8 0x28840) reads; race.spin_attacks clears SPIN_OWN"""
 doc = "the seat may spin-attack or not, from the next step, whatever the race's value, until race.spin_attacks is written"
+
+# --- a machine's results time and a time on the HUD (rule set 3, api 0.7.60; the community circuit's fast lap contest,
+# 2026-12-09: the results' time column and the HUD's BEST as lap times).
+
+[[action]]
+name = "seat.result_time"
+id = 98
+since = 3
+args = ["seat", "int"]
+where = """the seat's stat record in the block's display page (runner mode.h RESULT_TIME: the steps + 1, 0 none), which the end clause (mode.cpp EndClause) writes into the seat's results record (+0x24, the time the game's results list shows, as minutes, seconds and thousandths) in place of the time it would have written: the finish time, the race's clock or the time the seat went out. Held to 0 .. 359,999 steps (99'59"999); a negative number gives the seat back its own time"""
+doc = """the time the results list shows for the seat, in steps (60 a second: write a read such as seat.best_lap as it is), at the race's end, in place of its race time; the places stay the mode's and the standing's. Written at any time before the end; the last value written counts. Held to 0 .. 99'59"999; a negative number gives the seat back its own time"""
+
+[[action]]
+name = "show_time"
+id = 99
+since = 3
+args = ["seat", "int", "int", "font"]
+where = """the block's score records (runner mode_hud.h SCORES, as show_score: the time in thousandths + 1, and the label word with SCORE_TIME set); the window's WINDOW_SCORE_TIME (mode_hud.h) says the number is a time, in thousandths, which the image's race_time_score draws as the race time's call does (fn_1_CBC24: two digits of minutes, the ' picture 0x943E, two of seconds, the " picture 0x943F, three of thousandths, each over its shadow, the race time's places from x 444 to 596 at y 81). The file writes `show_time s, n;`, `show_time s, n, "TEXT";` or `show_time s, n, "TEXT", FONT;` as show_score"""
+doc = """`show_time s, n;`, `show_time s, n, "TEXT";` or `show_time s, n, "TEXT", FONT;`: SCORE as show_score shows it, but the number is a time in steps (60 a second: a read such as seat.best_lap as it is) and is drawn as the race time is, minutes, seconds and thousandths (01'03"456), in the race time's own digits and marks at the race time's place, under the label TEXT (or POINTS) as show_score's. Held to 0 .. 99'59"999. `show_score s off` hides it; show_score and show_time write the same part, the last one written is shown. The status board and the lobby's standings get the time in thousandths as the score"""

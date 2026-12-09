@@ -5,10 +5,10 @@
 // order; at the clock (clock_limit, api 0.7.60) the places as they stand are the results.
 //
 // The HUD is F-Zero AX's (as Death Race's): the session's clock at the top where AX's timer is, the position at the
-// bottom left, the six faces on AX's rows. The best lap so far stands where the race time was (SCORE, labelled BEST):
-// its minutes, seconds and thousandths in the race time's digits (1'03"456 reads 103456); the game's own lap times stay
+// bottom left, the six faces on AX's rows. The best lap so far stands where the race time was (SCORE, labelled BEST,
+// from the first lap on): a lap time as the race time is drawn (show_time: 01'03"456); the game's own lap times stay
 // at the top right. The results are the game's times list, headed FAST LAP, in the best laps' order; its time column is
-// the session's clock (a racer's results time of the mode's own is not a word yet).
+// each racer's best lap (seat.result_time, api 0.7.60).
 
 mode "Fast lap" {
   api 0.7.60;
@@ -47,12 +47,12 @@ rule "Clock and best lap in place of the race time" {
 }
 
 rule "Best lap shown" {
-  // minutes, seconds and thousandths in the race time's digits: 1'03"456 is 103456; 0 before the first lap
+  // a lap time, as the race time is drawn (01'03"456), from the first lap on; the results' time column the same
   event each seat;
-  while race.started;
+  while race.started and seat.best_lap > 0;
   do {
-    int ms = seat.best_lap * 1000 / 60;
-    show_score seat, ms / 60000 * 100000 + ms % 60000, "BEST";
+    show_time seat, seat.best_lap, "BEST";
+    seat.result_time = seat.best_lap;
   }
 }
 
