@@ -318,14 +318,16 @@ public sealed class ModeLimitsTests
     /// <summary>The compiler's limits change no mode: each shipped file to the hash it had before them. A shipped file's
     /// own change writes its new hash here (<c>ModeCompilerTests</c> holds the vectors' bytes).</summary>
     [Theory]
-    [InlineData("competitive", "9d4302d0677cac792451536f22eb3959ba3f92b394a6b22a58acb44d5ee7fecc", 1807)]
+    [InlineData("competitive", "01ee08f47126b3c2070303ec15db4f8909ce9352f474fd6cc019a95f7b897af8", 1814)]   // side attacks a parameter (the community circuit, 9 December); was 9d4302d0, live's
+    [InlineData("fast_lap", "193d5c0fa6a2f78ebd19f6cfa902767558727e2b2195012a1778d38ecae78989", 3146)]   // the community circuit's fast lap contest (9 December), api 0.7.60
     [InlineData("crown", "d172f7dff22669166795982aab325002154693a57ebf80142093cc0221f49e53", 51805)]   // progress time_left (the Quick Play page, 20 November)
     [InlineData("death_race", "1d0544ff4d6e3711a54be3f6aff809f3a6bc4566733ddbe96eadce75fab30f0e", 21791)]   // progress time_left (the Quick Play page, 20 November); Drift Highway only (the owner, 6 December), live's
-    [InlineData("ghost_race", "0439958aefa5a5ee465ed95ee2699da65a86aec7a6c37c10c5004ee093b0d6da", 4011)]   // three lives (the owner, 8 November), live's
+    [InlineData("ghost_race", "3ca21e20c61d7581c1f8a69dac0cd5ac2b90bbecc00f972a77c5da90c4a4ef2c", 4018)]   // side attacks a parameter (the community circuit, 9 December); was 0439958a, live's
     [InlineData("knockout", "5ee6b04f19aac600486c14f0fd1c2307af9a388ad0a3d72989abb72da8e3a484", 45835)]   // progress players_left (the Quick Play page, 20 November)
     [InlineData("overdrive", "443281e39722f8f396df4d611a2f5bc81c9610f5a56b2e71e336e41321b4a49f", 22068)]   // progress players_left (the Quick Play page, 20 November)
     [InlineData("practice", "78f3aa18d83f9554daaa8ba1aba30c6a9b907ba3ee28becf817d7261222049a3", 339)]
     [InlineData("time_trial", "501ee749f21e46dd3e72fb871dfcb07c3812ae13020e046b3bb3de7b4582ef92", 0)]
+    [InlineData("timed_race", "35175b61a5b4ccfeb73fb313ab109008176d41a44b2ce427923a84f21091f610", 9238)]   // the community circuit's timed race (9 December), api 0.7.60
     public void AShippedModeKeepsItsHash(string name, string hash, long budget)
     {
         var result = OnSmallStack(File.ReadAllText(RepositoryFolder.Protocol("protocol", "quickplay", name + ".fzmode")));

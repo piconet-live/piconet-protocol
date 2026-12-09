@@ -99,7 +99,9 @@ public sealed class ModeLevelsTests
     }
 
     /// <summary>Quick Play's own files: the ones that use a word of 0.6.5 (cpus always, the CPU racers row; the AX HUD and
-    /// live_places; distance_label) name it, the rest keep 0.6.0's.</summary>
+    /// live_places; distance_label) name it, the rest keep 0.6.0's; the community circuit's timed race and fast lap
+    /// contest are 0.7.60's (the race's clock as a property). A file keeps its level when a later word is not needed, so
+    /// an older game still races it.</summary>
     [Theory]
     [InlineData("competitive", 2)]
     [InlineData("knockout", 2)]
@@ -107,6 +109,8 @@ public sealed class ModeLevelsTests
     [InlineData("death_race", 2)]
     [InlineData("crown", 2)]
     [InlineData("ghost_race", 1)]
+    [InlineData("timed_race", 3)]
+    [InlineData("fast_lap", 3)]
     public void TheOfficialFilesKeepTheirLevels(string name, int ruleSet)
     {
         var result = ModeCompiler.Compile(System.IO.File.ReadAllText(RepositoryFolder.Protocol("protocol", "quickplay", name + ".fzmode")));

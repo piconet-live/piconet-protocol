@@ -800,7 +800,8 @@ public sealed class QuickPlayRotationTests : IDisposable
     public void TheOfficialLobbyModesComeInTheHostsOrder()
     {
         var modes = Official().LobbyModes;
-        Assert.Equal(["Quick Play", "Knockout", "Ghost race", "Overdrive", "Death Race", "Crown"], modes.Select(m => m.Package.Name));
+        Assert.Equal(["Quick Play", "Knockout", "Ghost race", "Overdrive", "Death Race", "Crown", "Timed race", "Fast lap"],
+            modes.Select(m => m.Package.Name));
         Assert.All(modes, m => Assert.Equal("GX Unleashed", m.Terms.Pack));
         Assert.Equal(Official().Normal.Hash, modes[0].Hash);   // (the rotation's own file)
         Assert.All(modes, m => Assert.False(m.Terms.Solo));
@@ -810,6 +811,7 @@ public sealed class QuickPlayRotationTests : IDisposable
         Assert.Null(modes[3].Terms.Courses);                  // Overdrive: any course of the pool
         Assert.Equal(DeathRaceCourses, modes[4].Terms.Courses);   // Death Race: Drift Highway alone
         Assert.Null(modes[5].Terms.Courses);                  // Crown: any course of the pool
+        Assert.All(modes.Skip(6), m => Assert.Equal(3, m.Package.Api));   // the circuit's: the race's values as properties
     }
 
     /// <summary>Quick Play's normal mode declares what a host may change, and on its defaults it is Quick Play's race of
@@ -820,7 +822,7 @@ public sealed class QuickPlayRotationTests : IDisposable
     public void QuickPlaysModeHasItsSettingsAndTheirDefaultsAreQuickPlays()
     {
         var normal = Official().Normal;
-        Assert.Equal(["Laps", "CPU level", "Boost from the start", "Mines respawn", "Finish limit", "Machine setting from", "Machine setting to", "Stats", "CPU racers", "Lives"],
+        Assert.Equal(["Laps", "CPU level", "Boost from the start", "Mines respawn", "Finish limit", "Machine setting from", "Machine setting to", "Stats", "CPU racers", "Lives", "Side attacks"],
             normal.Package.Params.Select(p => p.Label));
         Assert.Equal((1, 9, 3), (normal.Package.Params[9].Least, normal.Package.Params[9].Most, normal.Package.Params[9].Default));
         var laps = normal.Package.Params[0];

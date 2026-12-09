@@ -10,8 +10,10 @@ show_laps = true           # cards may show the lap count; never "normally N"
 
 # A custom lobby's official modes, in the order its host is offered them (before "From file…", the host's own):
 # Quick Play's normal mode first (its parameters are what a host may change), then the others. No solo mode: a lobby
-# races together. Not the rotation's; a server lists only those it can race (a stat pack it holds).
-lobby_modes = ["competitive.fzmode", "knockout.fzmode", "ghost_race.fzmode", "overdrive.fzmode", "death_race.fzmode", "crown.fzmode"]
+# races together. Not the rotation's; a server lists only those it can race (a stat pack it holds). Timed race and Fast
+# lap (the community circuit's, 2026-12-09) are hosts' only: api 0.7.60, so a lobby member on an older game sits out.
+lobby_modes = ["competitive.fzmode", "knockout.fzmode", "ghost_race.fzmode", "overdrive.fzmode", "death_race.fzmode", "crown.fzmode",
+               "timed_race.fzmode", "fast_lap.fzmode"]
 
 [normal]
 mode = "competitive.fzmode"

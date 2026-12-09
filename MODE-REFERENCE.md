@@ -501,7 +501,7 @@ An action is a statement, its seat first; the commas between its values are opti
 | Written | What it does | Range |
 |---|---|---|
 | `race.clock_limit = t;` | The race's clock ends the race t steps after GO: the shown clock, its last ten seconds' beeps and the end follow from the next step. Guard: written at or below the time already run, it is held to the next step, so the clock runs out then, with `time_up` first. Needs `clock_limit` (api 0.7.60) | steps; at most 100 min |
-| `race.laps = n;` | The race's laps from the next step: the line finishes a machine that has completed n; the CPUs and the lap counter follow, and FINAL LAP is said at the line by the laps of that moment (raised after it was said, it is not taken back; lowered onto a lap a machine is on, it is not said). Guard: held to at least the most laps a racing machine (neither finished nor out) has completed, plus one, so nobody finishes away from the line; a machine that has finished stays finished. Not with `laps unlimited`, a race with no finish line (api 0.7.60) | 1 to 99 |
+| `race.laps = n;` | The race's laps from the next step: the line finishes a machine that has completed n; the CPUs, the lap counter and the watching views' "lap of N" follow, and FINAL LAP is said at the line by the laps of that moment (raised after it was said, it is not taken back; lowered onto a lap a machine is on, it is not said). Guard: held to at least the most laps a racing machine (neither finished nor out) has completed, plus one, so nobody finishes away from the line; a machine that has finished stays finished. Not with `laps unlimited`, a race with no finish line (api 0.7.60) | 1 to 99 |
 
 ### Restores
 

@@ -15,6 +15,7 @@ param lap_count "Laps" number 1..99 or "By course" default "By course";   // a n
 param map_dots "Ghosts on the map" choice ["Show", "Hide"] default "Show";   // Time Attack marks its ghosts on the map
 param gap_kind "Gap" choice ["Live", "At lap lines", "Both", "None"] default "Live";
 param lives    "Lives" number 1..9 default 3;   // 1: the game's own rule, one wreck and out
+param side     "Side attacks" choice ["On", "Off"] default "On";   // On: the game's own
 
 cpus on;          // players may vote CPUs in
 stats "GX Unleashed";   // Quick Play's pack, mines and machine setting (a word left out is the game's own)
@@ -60,6 +61,13 @@ rule "The others are ghosts" {
       seat.look = ghost;
     }
   }
+}
+
+rule "Side attacks" {
+  // Off: no machine side-attacks, CPUs included (the race's value from the first picture on); On writes nothing
+  event game_start;
+  when side == 1;
+  do { race.side_attacks = off; }
 }
 
 rule "Whoever finishes is gone" {
