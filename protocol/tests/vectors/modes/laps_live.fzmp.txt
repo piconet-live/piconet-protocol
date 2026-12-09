@@ -1,0 +1,46 @@
+FZMP format 1 api 3, 834 bytes, hash bfa0125fe75d7141dc3ec09dac31c68b72af7092d87b9eba8836c29eb424ed9a
+HEAD name "Laps" badge "" about "A vector of race.laps."
+PARM 1
+  0 lap_count "Laps" number int 0..9 step 1 default 5
+SETP 1
+  laps param 0 (lap_count)
+VARS globals 1, seat words 0
+  global 0 = 0
+RULE 3
+  0 "Lower" event every step, locals 1, when 0000, while none, body 0012
+  1 "Raise" event every step, locals 1, when 001a, while none, body 002c
+  2 "Read" event every step, locals 1, when none, while none, body 0037
+CODE 61 bytes
+  ; rule 0 when
+  0000  RaceRead started
+  0002  Dup
+  0003  JumpIfZero 0011
+  0008  Pop
+  0009  RaceRead steps
+  000b  Push 600
+  0010  IGe
+  0011  Ret
+  ; rule 0 body
+  0012  Push 1
+  0017  Action race.laps
+  0019  End
+  ; rule 1 when
+  001a  RaceRead started
+  001c  Dup
+  001d  JumpIfZero 002b
+  0022  Pop
+  0023  RaceRead steps
+  0025  Push 1200
+  002a  IGe
+  002b  Ret
+  ; rule 1 body
+  002c  RaceRead laps
+  002e  Push 4
+  0033  IAdd
+  0034  Action race.laps
+  0036  End
+  ; rule 2 body
+  0037  RaceRead laps
+  0039  StoreGlobal 0
+  003c  End
+SRC  551 bytes

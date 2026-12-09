@@ -69,6 +69,9 @@ public sealed class ModeCompilerTests
     [InlineData("results_times")]
     [InlineData("cpu_fill")]
     [InlineData("properties")]
+    [InlineData("clock_time_up")]
+    [InlineData("attacks")]
+    [InlineData("laps_live")]
     public void AVectorCompilesToItsPackage(string name)
     {
         var result = CompileVector(name);

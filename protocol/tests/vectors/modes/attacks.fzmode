@@ -1,0 +1,32 @@
+// Side and spin attacks per machine (api 0.7.60): off for each machine after its own first lap (the community's rule),
+// one machine without spin attacks, and the race's value given back to every machine.
+mode "Attacks" { api 0.7.60; about "A vector of the attack words."; }
+
+global bool first_side;
+global bool second_spin;
+global bool race_side;
+
+rule "No side attacks after your own first lap" {
+  event lap(s);
+  do { s.side_attacks = off; }
+}
+
+rule "Seat 2 never spins" {
+  event race_start;
+  do { for each seat where seat.index == 2 { seat.spin_attacks = off; } }
+}
+
+rule "Read" {
+  event every step;
+  do {
+    first_side = first(seats).side_attacks;
+    second_spin = nth(seats, 2).spin_attacks;
+    race_side = race.side_attacks;
+  }
+}
+
+rule "Everyone again" {
+  event every step;
+  when race.started and race.steps >= 1min;
+  do { race.side_attacks = on; }
+}
