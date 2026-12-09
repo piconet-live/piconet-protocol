@@ -266,7 +266,7 @@ public sealed class ModeLimitsTests
         var source = Head + InRule(Times("repeat 2147483647 { ", nested) + "g = 1;" + Times("}", nested));
         var error = Assert.Single(ModeCompiler.Compile(source).Errors);
         Assert.StartsWith("line 4: the mode takes ", error, StringComparison.Ordinal);
-        Assert.Contains("past api 0.6.5's 65536", error, StringComparison.Ordinal);
+        Assert.Contains("past api 0.7.60's 65536", error, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -286,7 +286,7 @@ public sealed class ModeLimitsTests
     public void AFilePastAnyPackageIsRefusedUnread()
     {
         var error = Assert.Single(ModeCompiler.Compile(Times("(", ModeWords.PackageBytes + 1)).Errors);
-        Assert.Equal("line 1: the file is 65537 characters, past api 0.6.5's 65536 bytes for a whole package", error);
+        Assert.Equal("line 1: the file is 65537 characters, past api 0.7.60's 65536 bytes for a whole package", error);
     }
 
     /// <summary>The rest of the way up: a lobby's message, the mode file inside it, is JSON. The reader counts its depth

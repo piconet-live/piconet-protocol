@@ -1,6 +1,6 @@
 # Mode reference
 
-A `.fzmode` file is a UTF-8 text file that sets the rules of a custom lobby's race. This is the vocabulary of `api 0.6.5`.
+A `.fzmode` file is a UTF-8 text file that sets the rules of a custom lobby's race. This is the vocabulary of `api 0.7.60`.
 A file is at most 64 KB, and a word it leaves out is the game's own way.
 
 ## The api line
@@ -11,6 +11,7 @@ asked to update before they can race it.
 
 | Written | Means |
 |---|---|
+| `api 0.7.60;` | The rules of Piconet 0.7.60 |
 | `api 0.6.5;` | The rules of Piconet 0.6.5 |
 | `api 0.6.0;` or `api 1;` | The rules of Piconet 0.6.0 (its files wrote `api 1`, which stays valid) |
 
@@ -19,11 +20,14 @@ asked to update before they can race it.
 - A release that changed no rule has the rules of the one before it. A version between two releases that never shipped
   is refused: `api 0.6.1 is not a release this build knows: name api 0.6.5, or api 0.6.0 (api 1)` (0.6.1 became 0.6.5
   before its release).
-- A file that names a version newer than the game is refused: `api 0.7.0 is newer than this build, which knows up to
-  api 0.6.5: update to use this file`.
+- A file that names a version newer than the game is refused: `api 0.8.0 is newer than this build, which knows up to
+  api 0.7.60: update to use this file`.
+- A game older than a lobby's mode never races it: the server keeps its player in the lobby, watching, with the version
+  to update to, and the game itself refuses such a mode whole. Nothing of a newer word ever reaches an older game.
 
 | Arrived in | Words and values |
 |---|---|
+| 0.7.60 | `race.clock_limit` and the event `time_up`; `seat.side_attacks` and `seat.spin_attacks`; `race.laps = n` |
 | 0.6.5 | `cpus always` |
 | 0.6.0 | Everything else on this page |
 
@@ -33,7 +37,7 @@ asked to update before they can race it.
 |---|---|---|
 | Header | First in the file: the mode's name, the api (required), a short badge and a one-line about (both optional) | `mode "Knockout" { api 0.6.5; badge "KNOCKOUT"; about "…"; }` |
 | Parameter | A setting the host changes in the lobby; a constant in the rules | `param keep "Racers left" number 1..29 default 1;` |
-| Setup word | Fixes a rule of the race before it starts; each written once | `laps 5;` |
+| Setup word | Fixes a rule of the race before it starts, or gives a property its start value; each written once | `laps 5;` |
 | Constant | Fixed when the file compiles | `const int keep = 8;` |
 | Global variable | One for the race | `global int cuts;` |
 | Seat variable | One for every seat, read as `s.NAME` | `seat int cut_order;` |
@@ -107,7 +111,7 @@ game counts it, 100 a full machine.
 
 | Within a step | |
 |---|---|
-| Order | 1. The events are found against the last step. 2. They run by kind, in this order: `countdown`, `race_start`, `out`, `ko`, `destroyed`, `fall`, `hit`, `damaged`, `wall`, `boost`, `pit`, `checkpoint`, `lap`, `finish`, `overtake`, `respawned`, `land`, `boost_end`, `wrong_way`; within a kind by seat number (a pair by its lower seat), each with its rules in file order. 3. Rules whose `wait` is over, in rule order, then seat order. 4. The `every step` and `each seat` rules, in file order. 5. The actions are applied |
+| Order | 1. The events are found against the last step. 2. They run by kind, in this order: `countdown`, `race_start`, `out`, `ko`, `destroyed`, `fall`, `hit`, `damaged`, `wall`, `boost`, `pit`, `checkpoint`, `lap`, `finish`, `overtake`, `respawned`, `land`, `boost_end`, `wrong_way`, `time_up`; within a kind by seat number (a pair by its lower seat), each with its rules in file order. 3. Rules whose `wait` is over, in rule order, then seat order. 4. The `every step` and `each seat` rules, in file order. 5. The actions are applied |
 | Reads | The game as it stood when the step began, for the whole step: after `seat.energy = 50.0;`, `seat.energy` reads the old value until the next step. The same for `seat.points` after `award` and `seat.place` after `seat.place = n` |
 | Variables | The mode's own change at once |
 | Actions | Queued and applied after every rule, in order, seen from the next step; of two writes to one thing, the last wins. `end_race` comes after every other action of its step |
@@ -138,6 +142,21 @@ game counts it, 100 a full machine.
 - A sub sees its arguments, its locals and the file's names. It is written out where it is called, and may not call
   itself, directly or through another.
 
+### Properties
+
+A value the game reads during a race is a property: a rule reads it and writes it at any time, and its setup word, where
+it has one, is only its value at the start. Where it makes sense it is the machine's (`seat.side_attacks`), and writing
+the race's (`race.side_attacks`) writes every machine's. A property takes effect by how the game uses it:
+
+| Kind | A write acts | Properties |
+|---|---|---|
+| Read continuously | From the next step, on what already happened too: a lowered value can act at once, so each such property has a guard, below | `race.clock_limit`, `race.laps`, the attacks, the combat values |
+| Consumed at an event | At the next such event; what was consumed stays | FINAL LAP (said at the line by the laps of that moment) |
+| Built once | Never: these stay setup words | the course, the seats, the grid, the start, the race type (`laps unlimited`) |
+
+Some values are the race's own, with no machine's: its end, its clock, its laps. Their guards: `race.clock_limit`
+never ends the race without its `time_up` first; `race.laps` never finishes a machine away from the line.
+
 ## Setup words
 
 - A word is written once. A word with two forms takes one, except beside a parameter with a named value:
@@ -151,7 +170,7 @@ game counts it, 100 a full machine.
 
 | Written | What it does | Range |
 |---|---|---|
-| `laps n;` `laps unlimited;` | The race's laps. `unlimited` is a race with no finish line: nobody finishes by laps. Left out: 3 | 0 to 99; `unlimited` is 0 |
+| `laps n;` `laps unlimited;` | The race's laps: `race.laps` at the start. `unlimited` is a race with no finish line: nobody finishes by laps. It is a race type of its own, so it stays a setup word: `race.laps` cannot be written in it, nor a number turned into it. Left out: 3 | 0 to 99; `unlimited` is 0 |
 | `laps by course { "Mute City: Sonic Oval": 8; else: 3; }` | Laps by the course the race is on; `else` is every course the table leaves out. A row is a number, never a parameter. Not beside `laps` unless one of them has a parameter with a named value. Beside `courses`, a row must name one of its courses | 0 to 99 a row; a cup course a row (the story stages take `else`); `else` 3 if left out |
 | `course "Big Blue: Drift Highway";` | Pins one course: no vote, no course choice in the lobby. Not with `courses`. Quick Play never draws a mode with it | a course of the pool |
 | `courses all;` | Every course of the pool, as leaving it out | |
@@ -210,8 +229,8 @@ game counts it, 100 a full machine.
 | `knockback 150%;` | Machine contact's push, the attacks' push with it | 10% to 1000% |
 | `wall_damage 50%;` | A wall's damage | 10% to 1000% |
 | `wall_bounce 200%;` | A wall's bounce. The game's bounce acts only above about 400 km/h | 10% to 1000% |
-| `spin_attacks off;` | No machine spin-attacks, CPUs included | on or off |
-| `side_attacks off;` | No machine side-attacks | on or off |
+| `spin_attacks off;` | No machine spin-attacks, CPUs included: `race.spin_attacks` at the start | on or off |
+| `side_attacks off;` | No machine side-attacks: `race.side_attacks` at the start | on or off |
 | `spin_immunity on;` | A spinning machine takes no contact damage | on or off |
 | `damage_cap off;` | A player's hit is no longer held to 20 (20 × `damage` for contact), as a CPU's never is. A hit still takes at most 1.01 × full energy; walls and mines keep their own caps | on or off |
 
@@ -220,7 +239,7 @@ game counts it, 100 a full machine.
 | Written | What it does | Range |
 |---|---|---|
 | `finish_limit 90;` | The race stops waiting for the machines still racing this many seconds after the first finish (0: never). The results follow once the last player to finish has had FINISH! on screen, 8 seconds at most; a machine that crosses the line in that wait still finishes. Left out: the race waits for every player | 0 to 600 seconds |
-| `clock_limit 5min;` | The game's timed race: at this time from GO the race ends, with places by the race order unless the mode gave them. The clock shows only with `show s, TIMER`. Not with `show_clock` | 1 s to 18 min 12 s (60 to 65,535 steps) |
+| `clock_limit 5min;` | The game's timed race: at this time from GO the race ends, with places by the race order unless the mode gave them; `time_up` comes first, at the step the clock runs out. `race.clock_limit` at the start. The clock shows only with `show s, TIMER`. Not with `show_clock` | 1 s to 18 min 12 s (60 to 65,535 steps) |
 | `time_bonus 5;` `time_bonus on;` `time_bonus off;` | With `clock_limit`: the first machine past each new quarter of the race's laps adds this many seconds to the clock, and TIME BONUS shows; `on` is 5 | 1 to 120 seconds |
 | `race_waits everyone;` | The race goes on after the last player is out, until the mode ends it or every machine is finished or out. Needs `end_race` in a rule, or `clock_limit` | |
 | `points_table game;` `points_table [10, 6, 4, 3, 2, 1];` | What each place earns when the mode ends the race, added to `award`'s: `game` is the Grand Prix's (100, 93, 87 … 15); a list gives places from 1. Numbers only. Ends on the points page. Needs `end_race` or `clock_limit` | at most 30 places, 0 to 999 each |
@@ -286,6 +305,7 @@ report: a value it cannot know is left out, and the page shows the laps.
 | `boost(s)` | A boost began: an energy boost or a dash plate | a seat |
 | `boost_end(s)` | A boost ended | a seat |
 | `land(s)` | s came down from the air | a seat |
+| `time_up` | The race's clock ran out: `race.steps` reached `race.clock_limit` (with the time bonuses it earned). It is the step's last event; the step's rules run, the actions are applied, and then the clock ends the race with the places the mode gave (`seat.place`), the rest by the race order. If a rule of that step wrote `race.clock_limit`, the race goes on to the new limit instead, and `time_up` comes again when the clock next runs out. Needs `clock_limit` (api 0.7.60) | nothing |
 
 ## Seat reads
 
@@ -353,6 +373,8 @@ Written on a seat: `seat.speed`, `s.energy`, `first(seats).lap`. The value as it
 | `seat.no_contact` | Nobody touches it | bool |
 | `seat.spinning` | It is spin-attacking | bool |
 | `seat.side_attack` | It is side-attacking | bool |
+| `seat.spin_attacks` | It may spin-attack: its own value if a rule gave it one since `race.spin_attacks` was last written, else the race's (api 0.7.60) | bool |
+| `seat.side_attacks` | It may side-attack, the same way (api 0.7.60) | bool |
 | `seat.kos` | Its KO count: the skulls the game credited it | int |
 
 ### Times and results
@@ -420,7 +442,8 @@ machine its own back. The base cannot be written. All are reals.
 | `race.steps` | Steps since GO | int, 60 a second |
 | `race.started` | GO has happened | bool |
 | `race.seats` | The race's machines | int |
-| `race.laps` | The race's laps; 0 unlimited | int |
+| `race.laps` | The race's laps now: `laps` until a rule writes `race.laps`; 0 unlimited | int |
+| `race.clock_limit` | The steps from GO at which the race's clock ends it: `clock_limit` until a rule writes `race.clock_limit`; the time bonuses it earned are on top of it. 0 with no `clock_limit` (api 0.7.60) | int, steps |
 | `race.course` | The course's number | int |
 | `race.humans_left` | Seats a person drives that are neither finished nor out | int |
 | `race.human_finished` | Seats a person drives that have finished | int |
@@ -473,6 +496,13 @@ An action is a statement, its seat first; the commas between its values are opti
 | `end_race;` | The race ends for everyone at this step, after every other action of the step | |
 | `stop_all;` | Every machine brakes. It ends nothing: a mode with it needs `end_race` or `clock_limit` | |
 
+### The race's clock and laps
+
+| Written | What it does | Range |
+|---|---|---|
+| `race.clock_limit = t;` | The race's clock ends the race t steps after GO: the shown clock, its last ten seconds' beeps and the end follow from the next step. Guard: written at or below the time already run, it is held to the next step, so the clock runs out then, with `time_up` first. Needs `clock_limit` (api 0.7.60) | steps; at most 100 min |
+| `race.laps = n;` | The race's laps from the next step: the line finishes a machine that has completed n; the CPUs and the lap counter follow, and FINAL LAP is said at the line by the laps of that moment (raised after it was said, it is not taken back; lowered onto a lap a machine is on, it is not said). Guard: held to at least the most laps a racing machine (neither finished nor out) has completed, plus one, so nobody finishes away from the line; a machine that has finished stays finished. Not with `laps unlimited`, a race with no finish line (api 0.7.60) | 1 to 99 |
+
 ### Restores
 
 | Written | What it does | Range |
@@ -492,8 +522,10 @@ An action is a statement, its seat first; the commas between its values are opti
 | `race.knockback = v;` | Machine contact's push from the next step | 10% to 1000% |
 | `race.wall_damage = v;` | A wall's damage from the next step | 10% to 1000% |
 | `race.wall_bounce = v;` | A wall's bounce from the next step | 10% to 1000% |
-| `race.spin_attacks = b;` | Spin attacks on or off from the next step | bool |
-| `race.side_attacks = b;` | Side attacks on or off from the next step | bool |
+| `race.spin_attacks = b;` | Spin attacks on or off for every machine from the next step: a machine's own value goes | bool |
+| `race.side_attacks = b;` | Side attacks on or off for every machine from the next step: a machine's own value goes | bool |
+| `seat.spin_attacks = b;` | The seat may spin-attack or not from the next step, whatever the race's value, until `race.spin_attacks` is written. A spin under way is not stopped (api 0.7.60) | bool |
+| `seat.side_attacks = b;` | The same for side attacks: `event lap(s); do { s.side_attacks = off; }` takes them from each machine after its own first lap (api 0.7.60) | bool |
 | `race.spin_immunity = b;` | Spin immunity on or off from the next step | bool |
 
 ### CPUs and pads

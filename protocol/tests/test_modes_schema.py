@@ -40,8 +40,9 @@ class ModesLevels(unittest.TestCase):
 
     def test_the_table_loads_and_0_6_0_is_as_shipped(self):
         t = modes.load()
-        self.assertEqual([(r["number"], r["version"]) for r in t["levels"]["rule_sets"]], [(1, "0.6.0"), (2, "0.6.5")])
-        self.assertIsNone(t["levels"]["rule_sets"][-1]["frozen"])   # 0.6.5's is the open one
+        self.assertEqual([(r["number"], r["version"]) for r in t["levels"]["rule_sets"]], [(1, "0.6.0"), (2, "0.6.5"), (3, "0.7.60")])
+        self.assertIsNone(t["levels"]["rule_sets"][-1]["frozen"])   # 0.7.60's is the open one
+        self.assertIsNotNone(t["levels"]["rule_sets"][1]["frozen"])   # 0.6.5 shipped
 
     def test_a_value_added_inside_a_shipped_rule_set_is_refused(self):
         # `cpus always` without its rule set would be a new value of 0.6.0's
@@ -66,11 +67,17 @@ class ModesLevels(unittest.TestCase):
         self.assertIn("shipped and frozen", str(raised.exception))
         # with the open rule set's number it is that one's word
         with open(path, "w", encoding="utf-8") as f:
-            f.write(SCHEMA[:end] + "\n" + new.replace("id = 250\n", "id = 250\nsince = 2\n") + SCHEMA[end:])
+            f.write(SCHEMA[:end] + "\n" + new.replace("id = 250\n", "id = 250\nsince = 3\n") + SCHEMA[end:])
         t = modes.load(path)
-        self.assertEqual(t["setups"][-1]["since"], 2)
-        self.assertIn("[ModeSetup.ZzNew] = 2,", modes_cs.emit(t))
-        self.assertIn("case SETUP_ZZNEW: return 2;", modes_cxx.emit(t))
+        self.assertEqual(t["setups"][-1]["since"], 3)
+        self.assertIn("[ModeSetup.ZzNew] = 3,", modes_cs.emit(t))
+        self.assertIn("case SETUP_ZZNEW: return 3;", modes_cxx.emit(t))
+        # and inside 0.6.5's, shipped since 0.6.5 was released: refused too
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(SCHEMA[:end] + "\n" + new.replace("id = 250\n", "id = 250\nsince = 2\n") + SCHEMA[end:])
+        with self.assertRaises(modes.SchemaError) as raised:
+            modes.load(path)
+        self.assertIn("rule set 2 (0.6.5) is shipped and frozen", str(raised.exception))
 
     def test_a_changed_word_or_limit_of_a_shipped_rule_set_is_refused(self):
         self.assertIn("shipped and frozen", self.error(LAPS, 'name = "laps"\nid = 0\nlobby = true\n'))
@@ -80,18 +87,18 @@ class ModesLevels(unittest.TestCase):
         modes.load(self.changed("the coordinator: on (1), players may vote", "the lobby: on (1), players may vote"))
 
     def test_the_levels_rules_are_named(self):
-        self.assertIn("since", self.error(CPUS, 'args = [{ type = "switch", always = 2, always_since = 3 }]'))
-        self.assertIn("newest is the last rule set's version or a later one", self.error('newest = "0.6.5"', 'newest = "0.6.0"'))
-        self.assertIn("the last rule set is [api] number", self.error("[api]\nnumber = 2", "[api]\nnumber = 3"))
-        self.assertIn("only the last one is open", self.error('frozen = "', '# frozen = "'))
+        self.assertIn("since", self.error(CPUS, 'args = [{ type = "switch", always = 2, always_since = 4 }]'))
+        self.assertIn("newest is the last rule set's version or a later one", self.error('newest = "0.7.60"', 'newest = "0.6.5"'))
+        self.assertIn("the last rule set is [api] number", self.error("[api]\nnumber = 3", "[api]\nnumber = 4"))
+        self.assertIn("only the last one is open", self.error('frozen = "ab59', '# frozen = "ab59'))
 
     def test_both_sides_get_the_levels(self):
         t = modes.load()
         cs, cxx = modes_cs.emit(t), modes_cxx.emit(t)
-        self.assertIn('public const string ApiVersion = "0.6.5";', cs)
-        self.assertIn('[(1, "0.6.0"), (2, "0.6.5")]', cs)
+        self.assertIn('public const string ApiVersion = "0.7.60";', cs)
+        self.assertIn('[(1, "0.6.0"), (2, "0.6.5"), (3, "0.7.60")]', cs)
         self.assertIn("[(ModeSetup.Cpus, 0, 2)] = 2,", cs)
-        self.assertIn("inline constexpr int API = 2;", cxx)
+        self.assertIn("inline constexpr int API = 3;", cxx)
         self.assertIn("inline constexpr int SETUP_CPUS_ALWAYS_SINCE = 2;", cxx)
 
 

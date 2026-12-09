@@ -52,7 +52,7 @@ namespace = "Online.Protocol"
 namespace = "fzgx::modes"
 
 [levels]
-newest = "0.6.5"
+newest = "0.7.60"
 
 [[levels.rule_set]]
 number = 1
@@ -61,14 +61,19 @@ frozen = "a74511ec7b891f87576f0ae9e0bc1844fd9b8555b2d41a9beb2ddc807073d75f"
 
 [[levels.rule_set]]
 number = 2
-version = "0.6.5"        # open: CPUs without a vote (`cpus always`), a mode's machines, speeds past 9000, live_places, the AX HUD, pause and say
+version = "0.6.5"        # CPUs without a vote (`cpus always`), a mode's machines, speeds past 9000, live_places, the AX HUD, pause and say
+frozen = "ab59a22a5ffe9aaa45097afbb259150d3f079d1c5311ef0ab77be7aad84e01c1"
+
+[[levels.rule_set]]
+number = 3
+version = "0.7.60"       # open: the race's values as properties (the owner's philosophy of 2026-12-09): the clock (race.clock_limit, the event time_up), side and spin attacks per machine, the race's laps (race.laps)
 
 [levels.limit]           # a limit of [api] that came after rule set 1, and the rule set it arrived in
 say_text = 2
 say_texts = 2
 
 [api]
-number = 2
+number = 3
 budget = 65536         # operations a step at worst: the compiler's static count, and the interpreter's backstop (a nested loop over 30 x 30 seats fits)
 queue = 256            # queued actions a step (a full queue is a fault): eight a seat for thirty seats
 globals = 256          # global words
@@ -607,6 +612,13 @@ name = "game_start"
 id = 21
 kind = "discrete"
 doc = """the game starts: once, in the step before the first picture with the machines in it, on every game alike, with the setup words already in force. For what the players must see or feel from that first picture. No step of the machines has run and none will until countdown, so what needs one (the words listed in language 6) is refused here, as is wait"""
+
+[[event]]
+name = "time_up"
+id = 22
+since = 3
+kind = "discrete"
+doc = """the race's clock ran out (clock_limit; race.clock_limit, the time bonuses on top): the race clock (race.steps) reached it this step. Once at that step, the last kind of the step's events (after wrong_way); the step's other rules run too, then the actions are applied, then the clock ends the race (the end clause: the places the mode gave, the rest by the race order) unless an action of this step wrote race.clock_limit: then the race goes on to the new limit, at least one step more, and time_up comes again when the clock next runs out. Found at the mode point from the block's CLOCK (mode.h) and what the game's time bonus added since the last run, against the race clock: the same test as the end's. The compiler refuses it without clock_limit"""
 
 [[setup]]
 name = "laps"
@@ -1432,6 +1444,20 @@ since = 2
 type = "bool"
 doc = "the step's row's boost button (bit 0x40 of byte 0); false for an AI-drives row. Read while the race stands too"
 
+[[seat_read]]
+name = "side_attacks"
+id = 100
+since = 3
+type = "bool"
+doc = """the seat may side-attack: its own value when a rule wrote seat.side_attacks since the race's value was last written, else the race's (race.side_attacks; the setup word side_attacks its start). The block's engine page (mode.h SIDE_OWN, SIDE_OFF)"""
+
+[[seat_read]]
+name = "spin_attacks"
+id = 101
+since = 3
+type = "bool"
+doc = """the seat may spin-attack: its own value when a rule wrote seat.spin_attacks since the race's value was last written, else the race's (race.spin_attacks; the setup word spin_attacks its start). The block's engine page (mode.h SPIN_OWN, SPIN_OFF)"""
+
 [[race_read]]
 name = "steps"
 id = 0
@@ -1454,7 +1480,7 @@ doc = "the race's machines"
 name = "laps"
 id = 3
 type = "int"
-doc = "the race's laps (0: unlimited)"
+doc = """the race's laps (0: unlimited): the race block's word in a race with no finish line (laps unlimited, a race type of its own), else the game's own R+0x4 (.bss 0x3C34, a byte), which every reader of the laps reads (the finish test in fn_1_850C4, the CPU drivers' final lap in enemy_ctrl.c, FINAL LAP in fn_1_327F8, the lap counter through fn_1_3F114) and race.laps writes. Equal to the race block's until a rule writes race.laps"""
 
 
 [[race_read]]
@@ -1530,6 +1556,13 @@ id = 15
 since = 2
 type = "int"
 doc = "the steps the race has stood in this pause, 0 while it runs: a timed choice reads it (`when race.paused_steps >= 7s`)"
+
+[[race_read]]
+name = "clock_limit"
+id = 16
+since = 3
+type = "int"
+doc = """the race clock's limit in steps from GO (60 a second): clock_limit's value until a rule writes race.clock_limit; the time bonuses the clock earned are on top of it (the block's CLOCK less CLOCK_EARNED, mode.h). 0 in a race with no clock_limit"""
 
 [[action]]
 name = "seat.speed"
@@ -2100,15 +2133,15 @@ doc = "changes wall_bounce from the next step, held to 10% to 1000%"
 name = "race.spin_attacks"
 id = 53
 args = ["bool"]
-where = "the live word in the mode's block (mode.h COMBAT), which sites_combat.py reads in the step"
-doc = "changes spin_attacks from the next step"
+where = "the live word in the mode's block (mode.h COMBAT), which sites_combat.py reads in the step; from api 0.7.60's words, every seat's own value cleared with it (mode.h SPIN_OWN): every machine follows the race's"
+doc = "changes spin_attacks from the next step, for every machine"
 
 [[action]]
 name = "race.side_attacks"
 id = 54
 args = ["bool"]
-where = "the live word in the mode's block (mode.h COMBAT), which sites_combat.py reads in the step"
-doc = "changes side_attacks from the next step"
+where = "the live word in the mode's block (mode.h COMBAT), which sites_combat.py reads in the step; from api 0.7.60's words, every seat's own value cleared with it (mode.h SIDE_OWN): every machine follows the race's"
+doc = "changes side_attacks from the next step, for every machine"
 
 [[action]]
 name = "race.spin_immunity"
@@ -2716,3 +2749,39 @@ since = 2
 args = ["seat"]
 where = "the block's text records"
 doc = "TEXT is no longer shown"
+
+# --- the race's values as properties (rule set 3, api 0.7.60; the owner's philosophy of 2026-12-09, fzgx-docs
+# agent_docs/modestudy-1/STUDY.md): a value the game reads during a race is a property a rule reads and writes, the
+# machine's where that makes sense (writing the race's writes every machine's), its setup word only its start value.
+
+[[action]]
+name = "race.clock_limit"
+id = 94
+since = 3
+args = ["int"]
+where = """the block's CLOCK (mode.h; the time bonus earned, CLOCK_EARNED, kept on top), which the mode point's After() reads every run for the game's timer R+0xA4 and the end, and the image's timer and beep sites read; held to the race clock + 1 at least, so the clock runs out at the next step at the soonest with time_up first, and to 360,000 (100 min) at most. The compiler refuses it without clock_limit"""
+doc = """the race's clock ends the race at this many steps from GO: the shown clock, its last ten seconds' beeps and the end follow from the next step. Written at or below the time already run, the clock runs out at the next step"""
+
+[[action]]
+name = "race.laps"
+id = 95
+since = 3
+args = ["int"]
+where = """the game's own R+0x4 (.bss 0x3C34, a byte), which the finish test, the CPU drivers, FINAL LAP, the lap counter and the results' copy (R+0x1468 at a player's finish) read themselves; held to 1 .. 99 and to at least the most laps a racing machine (neither finished nor out) has completed + 1, so nobody finishes off the line. A race with no finish line (laps unlimited, the race block's word 0) is another race type: nothing is written. The compiler refuses it beside laps unlimited"""
+doc = """the race's laps from the next step: the line finishes a machine that has completed them; the CPUs, the lap counter and FINAL LAP follow (FINAL LAP is said at the line by the laps of that moment)"""
+
+[[action]]
+name = "seat.side_attacks"
+id = 96
+since = 3
+args = ["seat", "bool"]
+where = """the block's engine page: the seat's bit in SIDE_OWN (it has a value of its own) and in SIDE_OFF (off), which the image's combat_side (fn_1_287E8 0x28908, the machine in hand) reads in the step before the race's word; race.side_attacks clears SIDE_OWN"""
+doc = "the seat may side-attack or not, from the next step, whatever the race's value, until race.side_attacks is written"
+
+[[action]]
+name = "seat.spin_attacks"
+id = 97
+since = 3
+args = ["seat", "bool"]
+where = """the block's engine page: the seat's bit in SPIN_OWN and SPIN_OFF, which the image's combat_spin (fn_1_287E8 0x28840) reads; race.spin_attacks clears SPIN_OWN"""
+doc = "the seat may spin-attack or not, from the next step, whatever the race's value, until race.spin_attacks is written"

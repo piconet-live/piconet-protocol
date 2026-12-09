@@ -159,6 +159,7 @@ internal sealed partial class ModeEmitter
             }
             var liveRead = ModeWords.RaceReads.First(r => r.Name == field.Field);
             Work(assign, live.Args[0], $"race.{field.Field}", () => Op(ModeOp.RaceRead, (long)liveRead.Id));
+            Used.TryAdd(live.Id, assign.Line);
             Op(ModeOp.Action, (long)live.Id);
             return;
         }

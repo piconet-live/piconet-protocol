@@ -1,0 +1,40 @@
+// The race's values as properties (api 0.7.60): the clock read, moved and its moment before the end; side and spin
+// attacks per machine; the race's laps read and written.
+mode "Properties" { api 0.7.60; about "A vector of the property words."; }
+
+param length "Race length" delay 1min..5min step 30s default 2min;
+laps 5;
+clock_limit length;
+side_attacks off;
+
+global int extended;
+
+rule "After its own first lap" {
+  event lap(s);
+  do {
+    s.side_attacks = s.lap < 1 and s.side_attacks;
+    s.spin_attacks = not s.spin_attacks;
+  }
+}
+
+rule "Everyone again" {
+  event every step;
+  when race.started and race.steps >= 60s;
+  do {
+    race.side_attacks = on;
+    race.spin_attacks = race.spin_attacks;
+    race.laps = race.laps + 1;
+    race.laps -= 1;
+    race.clock_limit = race.clock_limit + 30s;
+  }
+}
+
+rule "Overtime once" {
+  event time_up;
+  when extended == 0;
+  do {
+    extended = 1;
+    race.clock_limit += 10s;
+    for each seat by distance desc { seat.place = 1; }
+  }
+}

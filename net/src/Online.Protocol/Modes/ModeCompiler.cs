@@ -167,6 +167,7 @@ public static class ModeCompiler
             {
                 throw new ModeCompileException(clockLine, "show_clock and clock_limit both write the game's clock: a mode has one or the other");
             }
+            ClockAndLapsWords(items);
             SoloWords(items);
             MachineWords(items);
             StartGapWords(items);
@@ -199,6 +200,27 @@ public static class ModeCompiler
                     $"{what} needs api {ModeLevels.Version(since)}: this file says api {named}{(named.Contains('.', StringComparison.Ordinal) ? "" : $" ({ModeLevels.Version(api)})")}");
             }
             return (mode, _emitter.Cost);
+        }
+
+        /// <summary>The race's clock and laps as properties (api 0.7.60): race.clock_limit and time_up move and end the
+        /// clock clock_limit starts, so a mode with either has clock_limit; race.laps changes the laps of a race with a
+        /// finish line, which laps unlimited (0, a race type of its own) is not.</summary>
+        private void ClockAndLapsWords(List<ModeItem> items)
+        {
+            var clock = _setups.Any(s => s.Id == ModeSetup.ClockLimit);
+            if (_emitter!.Used.TryGetValue(ModeAction.RaceClockLimit, out var limitLine) && !clock)
+            {
+                throw new ModeCompileException(limitLine, "race.clock_limit moves the race's clock: a mode with it needs clock_limit, the clock's start");
+            }
+            if (items.OfType<ModeRuleItem>().FirstOrDefault(r => r.Event == "time_up") is { } timeUp && !clock)
+            {
+                throw new ModeCompileException(timeUp.Line, "time_up comes when the race's clock runs out: a mode with it needs clock_limit");
+            }
+            if (_emitter.Used.TryGetValue(ModeAction.RaceLaps, out var lapsLine)
+                && _setups.FirstOrDefault(s => s.Id == ModeSetup.Laps) is { Arguments: [{ FromParam: false, Value: 0 }, ..] })
+            {
+                throw new ModeCompileException(lapsLine, "race.laps changes the laps to the finish line, and laps unlimited has none: a race with no finish line is a race type of its own");
+            }
         }
 
         /// <summary>The parameters, each with the rule whose setup word takes it and, a number, that rule's unit

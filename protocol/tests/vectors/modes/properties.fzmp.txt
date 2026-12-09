@@ -1,0 +1,102 @@
+FZMP format 1 api 3, 1482 bytes, hash 6f590dab00a5acfd7c610aea8c1393469c4c4fb037663b5ef9c0daf0fd87424d
+HEAD name "Properties" badge "" about "A vector of the property words."
+PARM 1
+  0 length "Race length" delay int 3600..18000 step 1800 default 7200
+SETP 3
+  laps 5
+  clock_limit param 0 (length)
+  side_attacks off
+VARS globals 1, seat words 0
+  global 0 = 0
+RULE 3
+  0 "After its own first lap" event lap, locals 1, when none, while none, body 0000
+  1 "Everyone again" event every step, locals 1, when 0023, while none, body 0035
+  2 "Overtime once" event time_up, locals 1, when 005f, while none, body 0069
+CODE 203 bytes
+  ; rule 0 body
+  0000  LoadLocal 0
+  0002  LoadLocal 0
+  0004  SeatRead lap
+  0006  Push 1
+  000b  ILt
+  000c  Dup
+  000d  JumpIfZero 0017
+  0012  Pop
+  0013  LoadLocal 0
+  0015  SeatRead side_attacks
+  0017  Action seat.side_attacks
+  0019  LoadLocal 0
+  001b  LoadLocal 0
+  001d  SeatRead spin_attacks
+  001f  Not
+  0020  Action seat.spin_attacks
+  0022  End
+  ; rule 1 when
+  0023  RaceRead started
+  0025  Dup
+  0026  JumpIfZero 0034
+  002b  Pop
+  002c  RaceRead steps
+  002e  Push 3600
+  0033  IGe
+  0034  Ret
+  ; rule 1 body
+  0035  Push 1
+  003a  Action race.side_attacks
+  003c  RaceRead spin_attacks
+  003e  Action race.spin_attacks
+  0040  RaceRead laps
+  0042  Push 1
+  0047  IAdd
+  0048  Action race.laps
+  004a  RaceRead laps
+  004c  Push 1
+  0051  ISub
+  0052  Action race.laps
+  0054  RaceRead clock_limit
+  0056  Push 1800
+  005b  IAdd
+  005c  Action race.clock_limit
+  005e  End
+  ; rule 2 when
+  005f  LoadGlobal 0
+  0062  Push 0
+  0067  IEq
+  0068  Ret
+  ; rule 2 body
+  0069  Push 1
+  006e  StoreGlobal 0
+  0071  RaceRead clock_limit
+  0073  Push 600
+  0078  IAdd
+  0079  Action race.clock_limit
+  007b  SortBegin 0
+  007d  Push 0
+  0082  StoreLocal 0
+  0084  LoadLocal 0
+  0086  RaceRead seats
+  0088  ILt
+  0089  JumpIfZero 00a6
+  008e  LoadLocal 0
+  0090  SeatRead distance
+  0092  LoadLocal 0
+  0094  SortAdd buffer 0 keys 1
+  0097  LoadLocal 0
+  0099  Push 1
+  009e  IAdd
+  009f  StoreLocal 0
+  00a1  Jump 0084
+  00a6  SortRun buffer 0 keys 1 desc 0x01 reals 0x01
+  00ab  SortNext 0
+  00ad  Dup
+  00ae  Push -1
+  00b3  IEq
+  00b4  JumpIfNotZero 00c9
+  00b9  StoreLocal 0
+  00bb  LoadLocal 0
+  00bd  Push 1
+  00c2  Action seat.place
+  00c4  Jump 00ab
+  00c9  Pop
+  00ca  End
+SRC  988 bytes

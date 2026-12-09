@@ -68,6 +68,7 @@ public sealed class ModeCompilerTests
     [InlineData("distance_label")]
     [InlineData("results_times")]
     [InlineData("cpu_fill")]
+    [InlineData("properties")]
     public void AVectorCompilesToItsPackage(string name)
     {
         var result = CompileVector(name);
@@ -164,7 +165,7 @@ public sealed class ModeCompilerTests
         var cuts = CompileVector("cuts").Mode!;
         // every word, and with the language vector every operation (the words vector's are the first slice's, the
         // race vector's the race side's of wave 2A)
-        var code = Code("words").Concat(Code("gap_reads")).Concat(Code("race")).Concat(Code("cuts")).Concat(Code("stats")).Concat(Code("stats_page")).Concat(Code("energy_words")).Concat(Code("combat")).Concat(Code("held_words")).Concat(Code("engine_speed")).Concat(Code("pause")).ToList();
+        var code = Code("words").Concat(Code("gap_reads")).Concat(Code("race")).Concat(Code("cuts")).Concat(Code("stats")).Concat(Code("stats_page")).Concat(Code("energy_words")).Concat(Code("combat")).Concat(Code("held_words")).Concat(Code("engine_speed")).Concat(Code("pause")).Concat(Code("properties")).ToList();
         var ops = code.Concat(Code("language")).Select(l => l.Split(' ')[0]).ToHashSet();
         Assert.Equal(Enum.GetNames<ModeOp>().Order(), ops.Order());
         Assert.All(ModeWords.SeatReads, r => Assert.Contains(code.Concat(Code("language")), l => l.EndsWith("SeatRead " + r.Name, StringComparison.Ordinal)));
@@ -176,7 +177,7 @@ public sealed class ModeCompilerTests
         var setups = mode.Setups.Concat(CompileVector("gap_reads").Mode!.Setups).Concat(cuts.Setups).Concat(race.Setups).Concat(solo).Concat(CompileVector("combat").Mode!.Setups.Where(s => s.Id != ModeSetup.ClockLimit)).Concat(CompileVector("gap_same").Mode!.Setups).Concat(CompileVector("gap_spread").Mode!.Setups).Concat(CompileVector("clean").Mode!.Setups).Concat(CompileVector("ax_hud").Mode!.Setups).Concat(CompileVector("pause").Mode!.Setups.DistinctBy(s => s.Id)).Concat(CompileVector("stats_page").Mode!.Setups).Concat(CompileVector("energy_words").Mode!.Setups).Concat(CompileVector("engine_speed").Mode!.Setups.Concat(CompileVector("speed_open").Mode!.Setups).Concat(CompileVector("live_places").Mode!.Setups).Concat(CompileVector("distance_label").Mode!.Setups).Where(s => s.Id is ModeSetup.SeatSpeedOpen or ModeSetup.MaxSpeedOpen or ModeSetup.LivePlaces or ModeSetup.DistanceLabel)).Concat(CompileVector("results_times").Mode!.Setups.Where(s => s.Id is ModeSetup.ResultsTimes or ModeSetup.WreckSlide)).Concat(CompileVector("display").Mode!.Setups.Where(s => s.Id == ModeSetup.TagLooks)).Select(s => s.Id).ToList();
         Assert.Equal(ModeWords.Setups.Where(s => !s.Lobby).Select(s => s.Id).Where(id => id is not ModeSetup.LapsByCourse).Order(),
             setups.Order());
-        Assert.Equal(ModeWords.Events.Select(e => e.Id).Order(), mode.Rules.Concat(race.Rules).Select(r => r.Event).Distinct().Order());
+        Assert.Equal(ModeWords.Events.Select(e => e.Id).Order(), mode.Rules.Concat(race.Rules).Concat(CompileVector("properties").Mode!.Rules).Select(r => r.Event).Distinct().Order());
         Assert.Equal(Enum.GetValues<ModeParamKind>(), mode.Params.Select(p => p.Kind).Distinct().Order());
         Assert.Contains(mode.Params, p => p.Type == ModeType.Real);
         Assert.Contains(mode.Setups.SelectMany(s => s.Arguments), a => a.FromParam);
@@ -354,7 +355,7 @@ public sealed class ModeCompilerTests
     private const string Head = "mode \"Test\" { api 1; }\n";
 
     [Theory]
-    [InlineData(Head + "laps 3;\nflying_start 1000 km/h;\n", "line 3: 'flying_start' is not a word of api 0.6.5")]
+    [InlineData(Head + "laps 3;\nflying_start 1000 km/h;\n", "line 3: 'flying_start' is not a word of api 0.7.60")]
     [InlineData(Head + "global int n;\nrule \"R\" {\n  event every step;\n  do { n = 1.5; }\n}\n",
         "line 5: the int n takes an int, not a real: floor, ceil, round or trunc make an int of a real")]
     [InlineData(Head + "rule \"R\" {\n  event out(s);\n  while race.started;\n  do { retire s; }\n}\n",
@@ -412,7 +413,7 @@ public sealed class ModeCompilerTests
         var result = ModeCompiler.Compile(source);
         var error = Assert.Single(result.Errors);
         Assert.StartsWith("line 3: the mode takes ", error, StringComparison.Ordinal);
-        Assert.Contains("past api 0.6.5's 65536", error, StringComparison.Ordinal);
+        Assert.Contains("past api 0.7.60's 65536", error, StringComparison.Ordinal);
     }
 
     [Fact]
