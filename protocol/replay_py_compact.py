@@ -123,8 +123,8 @@ def expand(data):
     mask, seat = struct.unpack(">II", frames)
     n = struct.unpack_from(">I", inputs)[0]
     width = bin(mask).count("1") * RECORD_SIZE
-    if width == 0 or not 0 < n <= MAX_STEPS:
-        raise ValueError("no player seat, or no step, or more than MAX_STEPS")
+    if width == 0 or mask >> MAX_SEATS or not 0 < n <= MAX_STEPS:
+        raise ValueError("no player seat or one past MAX_SEATS, or no step, or more than MAX_STEPS")
     planes = unxz(inputs[4:], n * width, exact=True)
     full = [t for t in range(n) if is_full(t, n)]
     checks = unxz(checks_xz, n + 4 * len(full), exact=True)

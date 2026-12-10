@@ -8,7 +8,9 @@
 
 #include <lzma.h>
 
+#include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -32,6 +34,8 @@ inline constexpr std::uint32_t XZ_PRESET = 9;  // with LZMA_PRESET_EXTREME
 inline constexpr std::uint32_t DICT_MIN = 4096;
 inline constexpr std::uint32_t DICT_MAX = 67108864;
 inline constexpr std::uint64_t XZ_MEMLIMIT = 134217728;
+inline constexpr std::size_t UNXZ_PIECE = 65536;  // what a reader unpacks at a time
+inline constexpr std::size_t UNXZ_BAND = 16777216;  // the steps' columns Expand holds at a time (one at least)
 
 // Whether a reader of the game takes a file of this version: a recording's (Played), or the compact file.
 constexpr bool PlayedFile(std::uint32_t version)
@@ -82,21 +86,65 @@ inline bool Xz(const std::uint8_t* data, std::size_t size, std::vector<std::uint
   return ret == LZMA_STREAM_END;
 }
 
-// One xz stream, whole and checked, of at most `most` bytes (exactly `most` with exact), and nothing after it.
-inline bool Unxz(const std::uint8_t* data, std::size_t size, std::size_t most, bool exact, std::vector<std::uint8_t>* out)
+// One xz stream, the whole of `data` (nothing after it), unpacked a piece at a time and checked: each piece goes to
+// take(at, piece, length), `at` its place in what the stream unpacks to; false for a stream that does not read, is cut,
+// or unpacks to more than `most` bytes (or, with exact, to another number). Its memory is the decoder's (XZ_MEMLIMIT
+// at most) and one piece, whatever the stream says it holds: a caller takes memory only for what was really unpacked.
+template <class Take>
+inline bool UnxzEach(const std::uint8_t* data, std::size_t size, std::size_t most, bool exact, Take take)
 {
   lzma_stream s = LZMA_STREAM_INIT;
   if (lzma_stream_decoder(&s, XZ_MEMLIMIT, 0) != LZMA_OK)
     return false;
-  out->resize(most + 1);
+  std::vector<std::uint8_t> piece(UNXZ_PIECE);
   s.next_in = data;
   s.avail_in = size;
-  s.next_out = out->data();
-  s.avail_out = out->size();
-  const lzma_ret ret = lzma_code(&s, LZMA_FINISH);
+  lzma_ret ret = LZMA_OK;
+  while (ret == LZMA_OK)
+  {
+    s.next_out = piece.data();
+    s.avail_out = piece.size();
+    ret = lzma_code(&s, LZMA_FINISH);
+    const std::size_t got = piece.size() - s.avail_out;
+    if (s.total_out > most)
+      break;
+    if (got != 0)
+      take(static_cast<std::size_t>(s.total_out) - got, piece.data(), got);
+  }
   const bool whole = ret == LZMA_STREAM_END && s.avail_in == 0 && s.total_out <= most && (!exact || s.total_out == most);
-  out->resize(s.total_out);
   lzma_end(&s);
+  return whole;
+}
+
+// One xz stream, whole and checked, of at most `most` bytes (exactly `most` with exact), and nothing after it; out
+// grows with what the stream really unpacks to, never to `most` before it.
+inline bool Unxz(const std::uint8_t* data, std::size_t size, std::size_t most, bool exact, std::vector<std::uint8_t>* out)
+{
+  out->clear();
+  return UnxzEach(data, size, most, exact,
+                  [out](std::size_t, const std::uint8_t* piece, std::size_t n) { out->insert(out->end(), piece, piece + n); });
+}
+
+// What one xz stream, the whole of `data`, says it unpacks to: its index's sum, read from the stream's end without
+// unpacking a byte (the decoder holds the blocks to the index as it unpacks). false: no such stream (its head, its
+// foot or its index does not read, or the stream is not the whole of `data`).
+inline bool XzSize(const std::uint8_t* data, std::size_t size, std::uint64_t* unpacked)
+{
+  lzma_stream_flags head, foot;
+  if (size < 2 * LZMA_STREAM_HEADER_SIZE || lzma_stream_header_decode(&head, data) != LZMA_OK ||
+      lzma_stream_footer_decode(&foot, data + size - LZMA_STREAM_HEADER_SIZE) != LZMA_OK ||
+      lzma_stream_flags_compare(&head, &foot) != LZMA_OK || foot.backward_size > size - 2 * LZMA_STREAM_HEADER_SIZE)
+    return false;
+  lzma_index* index = nullptr;
+  std::uint64_t memlimit = XZ_MEMLIMIT;
+  const std::size_t index_end = size - LZMA_STREAM_HEADER_SIZE;
+  std::size_t at = index_end - static_cast<std::size_t>(foot.backward_size);
+  const bool read = lzma_index_buffer_decode(&index, &memlimit, nullptr, data, &at, index_end) == LZMA_OK;
+  const bool whole = read && at == index_end && lzma_index_stream_size(index) == size;
+  if (whole)
+    *unpacked = lzma_index_uncompressed_size(index);
+  if (index != nullptr)
+    lzma_index_end(index, nullptr);
   return whole;
 }
 
@@ -162,9 +210,34 @@ inline bool Compact(const std::uint8_t* data, std::size_t size, std::vector<std:
   return true;
 }
 
-// A compact file as the recording it was made of (its own version), but that a step whose whole checksum the compact
-// file does not keep holds its folded byte (IsFull, ChecksumMatches); false, with why, for a file that is not one.
-inline bool Expand(const std::uint8_t* data, std::size_t size, std::vector<std::uint8_t>* out, std::string* why)
+// A compact file's parts, read and checked without unpacking its steps: the header's JSON (unpacked, MAX_JSON at
+// most), the seats, the lineup, the steps' count, where the steps' and the checksums' xz streams are, and where the
+// results begin. What a summary needs (fzgx ReplayInfo, the Replays list); Expand unpacks the rest. The pointers are
+// into the file's bytes, which the caller keeps.
+struct CompactParts
+{
+  std::uint16_t race = 0;                    // the recording's own version (Played)
+  std::vector<std::uint8_t> header;          // the header's JSON
+  std::uint32_t mask = 0;                    // the player seats: none past MAX_SEATS, one at least
+  std::uint32_t seat = 0;                    // the recorder's seat, as the file says it (each reader judges it)
+  const std::uint8_t* lineup = nullptr;
+  std::size_t lineup_length = 0;
+  std::size_t steps = 0;                     // 1 to MAX_STEPS
+  std::size_t full = 0;                      // the steps that keep their whole checksum (IsFull)
+  const std::uint8_t* inputs = nullptr;      // xz of the steps' records in columns: steps * Row() bytes
+  std::size_t inputs_length = 0;
+  const std::uint8_t* checksums = nullptr;   // xz of a byte a step, then the whole checksums: steps + 4 * full bytes
+  std::size_t checksums_length = 0;
+  std::size_t end = 0;                       // the results' first byte, or the file's size
+
+  std::size_t Seats() const { return static_cast<std::size_t>(std::popcount(mask)); }
+  std::size_t Row() const { return Seats() * RECORD_SIZE; }  // a step's records
+};
+
+// A compact file's parts (CompactParts); false, with why, for a file that is not a compact file the game plays. Every
+// number the file states is checked before memory is taken for it: the seats (MAX_SEATS), the steps (MAX_STEPS), and
+// that the steps' and the checksums' streams say they hold exactly what the steps need (their xz index, XzSize).
+inline bool ReadCompact(const std::uint8_t* data, std::size_t size, CompactParts* c, std::string* why)
 {
   if (size < COMPACT_HEAD || std::memcmp(data, MARK.data(), 4) != 0 || detail::Get16(data + 4) != COMPACT_VERSION ||
       size > MAX_BYTES)
@@ -172,18 +245,18 @@ inline bool Expand(const std::uint8_t* data, std::size_t size, std::vector<std::
     *why = "not a compact replay";
     return false;
   }
-  const std::uint16_t race = detail::Get16(data + 6);
-  if (!Played(race))
+  c->race = detail::Get16(data + 6);
+  if (!Played(c->race))
   {
-    *why = "a recording of version " + std::to_string(race) + ", which the game does not play";
+    *why = "a recording of version " + std::to_string(c->race) + ", which the game does not play";
     return false;
   }
-  std::size_t end = size;
+  c->end = size;
   if (size - COMPACT_HEAD >= RESULTS_TAIL && std::memcmp(data + size - 4, RESULTS_MARK.data(), 4) == 0)
   {
     const std::size_t length = detail::Get32(data + size - 8);
     if (length + RESULTS_TAIL <= size - COMPACT_HEAD)
-      end = size - RESULTS_TAIL - length;
+      c->end = size - RESULTS_TAIL - length;
   }
   const std::array<char, 4>* marks[] = {&HEADER_MARK, &FRAMES_MARK, &LINEUP_MARK, &INPUTS_MARK, &CHECKSUMS_MARK};
   const std::uint8_t* part[5];
@@ -191,7 +264,7 @@ inline bool Expand(const std::uint8_t* data, std::size_t size, std::vector<std::
   std::size_t at = COMPACT_HEAD;
   for (int i = 0; i < 5; ++i)
   {
-    if (end - at < 8 || std::memcmp(data + at, marks[i]->data(), 4) != 0 || detail::Get32(data + at + 4) > end - at - 8)
+    if (c->end - at < 8 || std::memcmp(data + at, marks[i]->data(), 4) != 0 || detail::Get32(data + at + 4) > c->end - at - 8)
     {
       *why = "a part missing, out of its place or longer than the file";
       return false;
@@ -200,42 +273,75 @@ inline bool Expand(const std::uint8_t* data, std::size_t size, std::vector<std::
     part[i] = data + at + 8;
     at += 8 + length[i];
   }
-  if (at != end || length[1] != FRAMES_SIZE - 4 || length[3] < 4)
+  if (at != c->end || length[1] != FRAMES_SIZE - 4 || length[3] < 4)
   {
     *why = "bytes between the parts and the results, or a frames or inputs part of another size";
     return false;
   }
-  const std::uint32_t mask = detail::Get32(part[1]), seat = detail::Get32(part[1] + 4);
-  const std::size_t n = detail::Get32(part[3]), width = static_cast<std::size_t>(std::popcount(mask)) * RECORD_SIZE;
-  if (width == 0 || n == 0 || n > MAX_STEPS)
+  c->mask = detail::Get32(part[1]);
+  c->seat = detail::Get32(part[1] + 4);
+  c->steps = detail::Get32(part[3]);
+  if ((c->mask >> MAX_SEATS) != 0 || c->mask == 0 || c->steps == 0 || c->steps > MAX_STEPS)
   {
-    *why = "no player seat, or no step, or more than MAX_STEPS";
+    *why = "no player seat or one past MAX_SEATS, or no step, or more than MAX_STEPS";
     return false;
   }
-  std::size_t full = 0;
-  for (std::size_t t = 0; t < n; ++t)
-    full += IsFull(t, n) ? 1 : 0;
-  std::vector<std::uint8_t> header, planes, sums;
-  if (!detail::Unxz(part[0], length[0], MAX_JSON, false, &header) ||
-      !detail::Unxz(part[3] + 4, length[3] - 4, n * width, true, &planes) ||
-      !detail::Unxz(part[4], length[4], n + 4 * full, true, &sums))
+  c->full = 0;
+  for (std::size_t t = 0; t < c->steps; ++t)
+    c->full += IsFull(t, c->steps) ? 1 : 0;
+  c->lineup = part[2];
+  c->lineup_length = length[2];
+  c->inputs = part[3] + 4;
+  c->inputs_length = length[3] - 4;
+  c->checksums = part[4];
+  c->checksums_length = length[4];
+  std::uint64_t inputs = 0, checksums = 0;
+  if (!detail::XzSize(c->inputs, c->inputs_length, &inputs) || inputs != std::uint64_t{c->steps} * c->Row() ||
+      !detail::XzSize(c->checksums, c->checksums_length, &checksums) || checksums != c->steps + 4 * std::uint64_t{c->full})
+  {
+    *why = "a steps' or checksums' xz stream that does not read, or says it holds another length than the steps";
+    return false;
+  }
+  if (!detail::Unxz(part[0], length[0], MAX_JSON, false, &c->header))
+  {
+    *why = "a header's xz stream that does not read, is cut, or is longer than MAX_JSON";
+    return false;
+  }
+  return true;
+}
+
+// A compact file as the recording it was made of (its own version), but that a step whose whole checksum the compact
+// file does not keep holds its folded byte (IsFull, ChecksumMatches); false, with why, for a file that is not one.
+// The steps' stream is unpacked twice: first only checked, whole and of exactly the steps' length, then into the
+// recording, which is taken at its size only then; the memory is the recording's, a piece (detail::UnxzEach) and a
+// band of the steps' columns (`band_most` bytes at most, one column at least: UNXZ_BAND; a test's smaller one).
+inline bool Expand(const std::uint8_t* data, std::size_t size, std::vector<std::uint8_t>* out, std::string* why,
+                   std::size_t band_most = UNXZ_BAND)
+{
+  CompactParts c;
+  if (!ReadCompact(data, size, &c, why))
+    return false;
+  const std::size_t n = c.steps, width = c.Row(), step = width + CHECKSUM_SIZE;
+  std::vector<std::uint8_t> sums;
+  if (!detail::UnxzEach(c.inputs, c.inputs_length, n * width, true, [](std::size_t, const std::uint8_t*, std::size_t) {}) ||
+      !detail::Unxz(c.checksums, c.checksums_length, n + 4 * c.full, true, &sums))
   {
     *why = "an xz part that does not read, is cut, or holds another length";
     return false;
   }
-  *out = EncodeStartAs(race, std::string_view(reinterpret_cast<const char*>(header.data()), header.size()), mask, seat);
+  *out = EncodeStartAs(c.race, std::string_view(reinterpret_cast<const char*>(c.header.data()), c.header.size()), c.mask,
+                       c.seat);
   const std::size_t lineup = out->size();
   out->resize(lineup + 8);
   std::memcpy(out->data() + lineup, LINEUP_MARK.data(), 4);
-  detail::Put32(out->data() + lineup + 4, static_cast<std::uint32_t>(length[2]));
-  out->insert(out->end(), part[2], part[2] + length[2]);
-  out->reserve(out->size() + n * (width + CHECKSUM_SIZE) + (size - end));
-  std::vector<std::uint8_t> row(width);
+  detail::Put32(out->data() + lineup + 4, static_cast<std::uint32_t>(c.lineup_length));
+  out->insert(out->end(), c.lineup, c.lineup + c.lineup_length);
+  const std::size_t steps_at = out->size();
+  out->reserve(steps_at + n * step + (size - c.end));
+  out->resize(steps_at + n * step);
   std::size_t k = 0;
   for (std::size_t t = 0; t < n; ++t)
   {
-    for (std::size_t j = 0; j < width; ++j)
-      row[j] = planes[j * n + t];
     std::uint32_t sum = sums[t];
     if (IsFull(t, n))
     {
@@ -246,9 +352,47 @@ inline bool Expand(const std::uint8_t* data, std::size_t size, std::vector<std::
         return false;
       }
     }
-    EncodeStep(*out, row.data(), width, sum);
+    detail::Put32(out->data() + steps_at + t * step + width, sum);
   }
-  out->insert(out->end(), data + end, data + size);
+  // the columns into the rows: the stream's byte j * n + t is step t's record byte j. A band of whole columns
+  // (band_most bytes at most, one column at least) is held, then written into the rows a step at a time.
+  const std::size_t columns = std::max<std::size_t>(1, std::min(width, band_most / n));
+  std::vector<std::uint8_t> band;
+  band.reserve(columns * n);
+  std::size_t first = 0;  // the band's first column
+  const auto flush = [&]
+  {
+    const std::size_t held = band.size() / n;
+    for (std::size_t t = 0; t < n; ++t)
+    {
+      std::uint8_t* row = out->data() + steps_at + t * step + first;
+      for (std::size_t i = 0; i < held; ++i)
+        row[i] = band[i * n + t];
+    }
+    first += held;
+    band.clear();
+  };
+  const bool again = detail::UnxzEach(c.inputs, c.inputs_length, n * width, true,
+                                      [&](std::size_t, const std::uint8_t* piece, std::size_t got)
+                                      {
+                                        while (got != 0)
+                                        {
+                                          const std::size_t take = std::min(got, columns * n - band.size());
+                                          band.insert(band.end(), piece, piece + take);
+                                          piece += take;
+                                          got -= take;
+                                          if (band.size() == columns * n)
+                                            flush();
+                                        }
+                                      });
+  if (again && !band.empty())
+    flush();
+  if (!again)
+  {
+    *why = "an xz part that does not read the second time";
+    return false;
+  }
+  out->insert(out->end(), data + c.end, data + size);
   return true;
 }
 }  // namespace fzgx::replay

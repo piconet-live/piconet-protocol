@@ -283,7 +283,8 @@ COMPACT = """
         }
         RaceVersion = race != @P@Format.CompactVersion && @P@Format.Plays(race) ? race : 0;   // a recording's version (9 too)
         compactSteps = steps;
-        compactWhole = at == end && Seats != 0 && steps > 0 && steps <= @P@Format.MaxSteps && RaceVersion != 0;
+        compactWhole = at == end && Seats != 0 && (Mask >> @P@Format.MaxSeats) == 0 && steps > 0 && steps <= @P@Format.MaxSteps &&
+                       RaceVersion != 0;   // (no seat past MaxSeats: the game's ReadCompact refuses one)
     }
 
     /// <summary>The part at <paramref name="at"/> when it has this mark and ends by <paramref name="end"/>: its
