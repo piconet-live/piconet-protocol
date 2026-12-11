@@ -2,14 +2,11 @@
 // when it ends the places go by the distance each racer has covered (seat.distance: laps and the metres into this one,
 // the game's own race order). Three lives, as Quick Play's.
 //
-// The clock is the race's own (clock_limit, its value race.clock_limit; api 0.7.60): the game's TIMER without its last
-// ten seconds' beeps (clock_beeps off), and at its end the event time_up, the step before the end, in which the mode
-// gives the final places.
-// "At the clock":
-// - Stop at once: the race ends at the clock, the places by the metres each racer has made.
-// - Finish the lap you are on: at the clock everyone sees FINAL LAP, and each racer finishes at its next crossing of
-//   the line (finish_seat at its lap), its metres kept from there; the race ends when every racer has finished or is
-//   out, or 2 minutes after the clock at the latest (the clock moved on once, race.clock_limit; then it stops at once).
+// The clock is the race's own (clock_limit; api 0.7.60): the game's TIMER without its last ten seconds' beeps
+// (clock_beeps off), and at its end the event time_up, in the step the race ends, in which the mode gives the final
+// places: the race stops at the clock, the places by the metres each racer has made (no lap to finish: by distance,
+// two racers close together would only tie). After the end the CPU drives every machine still racing, as after a
+// finish (rule set 3).
 // "Boost from the start": boosting on the first lap (boost_start, Quick Play's way); off by default, the game's own.
 //
 // The HUD is F-Zero AX's (as Death Race's): the clock at the top where AX's timer is, the position at the bottom left,
@@ -25,7 +22,6 @@ mode "Timed race" {
 }
 
 param length     "Race length"  delay 30s..7min step 30s default 3min;
-param at_clock   "At the clock" choice ["Stop at once", "Finish the lap you are on"] default "Stop at once";
 param boost_first "Boost from the start" switch default off;
 param side       "Side attacks" choice ["On", "Off"] default "On";   // On: the game's own
 param lives      "Lives"        number 1..9 default 3;   // 1: the game's own rule, one wreck and out
@@ -41,7 +37,7 @@ machine_setting 100;
 laps unlimited;                // no lap count: the clock ends the race
 clock_limit length;            // race.clock_limit's start; time_up at its end
 clock_beeps off;               // the clock ends without the game's tick each second of its last ten
-race_waits everyone;           // the race goes on until the clock, or until every racer has finished or is out
+race_waits everyone;           // the race goes on until the clock, or until every racer is out
 lives lives;                   // every wreck costs one; the last is final
 results_title "DISTANCE";      // the points page: the whole kilometres made, ties in the places' order
 results points;
@@ -51,8 +47,7 @@ live_places;                   // the position and the faces follow the places b
 distance_label off;            // DISTANCE shows the metres made, not the metres left
 progress time_left length;     // the Quick Play page: the clock's time left
 
-global int over;               // 1: the clock has run out (Finish the lap you are on: the racers finishing)
-seat int done;                 // 1: the seat's metres are final (out, finished, or at the clock)
+seat int done;                 // 1: the seat's metres are final (out, or at the clock)
 seat real made;                // the metres the seat has made: live while it races, kept once done
 
 sub award_made(seat s) {
@@ -88,7 +83,7 @@ rule "Metres made" {
 }
 
 rule "Places by distance" {
-  // the metres made, a seat out or finished by what it had; ties by the race order
+  // the metres made, a seat out by what it had; ties by the race order
   event every step;
   while race.started;
   do {
@@ -106,28 +101,10 @@ rule "Out" {
 rule "The clock" {
   event time_up;
   do {
-    if (over == 0 and at_clock == 1) {
-      // finish the lap you are on: FINAL LAP for everyone still racing, and 2 minutes at most for it
-      over = 1;
-      race.clock_limit = race.steps + 2min;
-      for each seat where racing { stock_banner seat, FINAL_LAP; hide seat, TIMER; }
-    } else {
-      // stop at once (or the lap's 2 minutes are over): every racer's metres as they stand
-      over = 2;
-      for each seat where seat.done == 0 { seat.made = seat.distance; call award_made(seat); }
-      int n = 1;
-      for each seat by seat.made desc, standing { seat.place = n; n += 1; }
-    }
-  }
-}
-
-rule "Finish the lap" {
-  event lap(s);
-  when over == 1 and s.racing and s.done == 0;
-  do {
-    s.made = s.distance;
-    call award_made(s);
-    finish_seat s;
+    // the race stops: every racer's metres as they stand
+    for each seat where seat.done == 0 { seat.made = seat.distance; call award_made(seat); }
+    int n = 1;
+    for each seat by seat.made desc, standing { seat.place = n; n += 1; }
   }
 }
 

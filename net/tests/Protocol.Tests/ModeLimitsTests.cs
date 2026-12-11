@@ -327,7 +327,7 @@ public sealed class ModeLimitsTests
     [InlineData("overdrive", "443281e39722f8f396df4d611a2f5bc81c9610f5a56b2e71e336e41321b4a49f", 22068)]   // progress players_left (the Quick Play page, 20 November)
     [InlineData("practice", "78f3aa18d83f9554daaa8ba1aba30c6a9b907ba3ee28becf817d7261222049a3", 339)]
     [InlineData("time_trial", "501ee749f21e46dd3e72fb871dfcb07c3812ae13020e046b3bb3de7b4582ef92", 0)]
-    [InlineData("timed_race", "351a95d1f4041d7ead5c714fd00376e9466ec622688fbe9f24b7d51e5df1c744", 9238)]   // the community circuit's timed race (9 December), api 0.7.60; no clock beeps, Boost from the start, clocks from 30 s (the owner, 11 December)
+    [InlineData("timed_race", "2529d280fe8b637de416c46cf20b7dc27eb47b6473aa55b18dc5edd0bf1de68c", 7563)]   // the community circuit's timed race (9 December), api 0.7.60; no clock beeps, Boost from the start, clocks from 30 s (the owner, 11 December); stops at the clock only, "At the clock" gone (the owner, 11 December)
     public void AShippedModeKeepsItsHash(string name, string hash, long budget)
     {
         var result = OnSmallStack(File.ReadAllText(RepositoryFolder.Protocol("protocol", "quickplay", name + ".fzmode")));
