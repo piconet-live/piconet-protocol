@@ -36,6 +36,8 @@ public sealed class ModePropertiesTests
     [InlineData("global int t;\nrule \"R\" { event lap(s); do { t = s.result_time; } }\n", "seat.result_time")]
     [InlineData("rule \"R\" { event lap(s); do { show_time s, s.best_lap, \"BEST\"; } }\n", "show_time")]
     [InlineData("global int t;\nrule \"R\" { event lap(s); do { t = s.best_lap_time; } }\n", "seat.best_lap_time")]
+    [InlineData("rule \"R\" { event lap(s); do { s.disqualified = on; } }\n", "seat.disqualified")]
+    [InlineData("global bool b;\nrule \"R\" { event lap(s); do { b = s.disqualified; } }\n", "seat.disqualified")]
     public void AnOlderFileIsToldTheVersionItNeeds(string body, string what)
     {
         Assert.Equal($"line 2: {what} needs api 0.7.60: this file says api 0.6.5", Error(File("0.6.5", body)));
@@ -125,6 +127,19 @@ public sealed class ModePropertiesTests
         Assert.Equal("line 4: show_time takes its label in quotes: show_time s, n, \"BEST\";",
             Error(File("0.7.60", "rule \"R\" { event lap(s); do { show_time s, 60, 3; } }\n")));
         Assert.Contains("seat.result_time", Error(File("0.7.60", "rule \"R\" { event lap(s); do { s.result_time = 1.5; } }\n")));
+    }
+
+    /// <summary>A machine disqualified in the results (seat.disqualified, api 0.7.60, read and written, a bool; the owner,
+    /// 2026-12-11, of the fast lap's racer with no lap): on and off, read back; a number is refused.</summary>
+    [Fact]
+    public void ADisqualifiedRow()
+    {
+        var code = ModeDisassembler.List(Compiled(
+            "clock_limit 30s;\nrule \"Clock\" { event time_up; do { for each seat where seat.best_lap_time == 0 { seat.disqualified = on; } } }\n" +
+            "rule \"Back\" { event lap(s); when s.disqualified; do { s.disqualified = off; } }\n").Package!);
+        Assert.Contains("Action seat.disqualified", code, StringComparison.Ordinal);
+        Assert.Contains("SeatRead disqualified", code, StringComparison.Ordinal);
+        Assert.Contains("seat.disqualified", Error(File("0.7.60", "rule \"R\" { event lap(s); do { s.disqualified = 2; } }\n")));
     }
 
     /// <summary>A package that says rule set 2 and holds a word of rule set 3 is no compiler's: refused when read, as

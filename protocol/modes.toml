@@ -66,7 +66,7 @@ frozen = "ab59a22a5ffe9aaa45097afbb259150d3f079d1c5311ef0ab77be7aad84e01c1"
 
 [[levels.rule_set]]
 number = 3
-version = "0.7.60"       # open: the race's values as properties (the owner's philosophy of 2026-12-09): the clock (race.clock_limit, the event time_up), side and spin attacks per machine, the race's laps (race.laps), the clock's beeps (clock_beeps)
+version = "0.7.60"       # open: the race's values as properties (the owner's philosophy of 2026-12-09): the clock (race.clock_limit, the event time_up), side and spin attacks per machine, the race's laps (race.laps), the clock's beeps (clock_beeps), a seat disqualified in the results (seat.disqualified)
 
 [levels.limit]           # a limit of [api] that came after rule set 1, and the rule set it arrived in
 say_text = 2
@@ -1476,6 +1476,17 @@ since = 3
 type = "int"
 doc = """the seat's best lap this race as the game times it, in thousandths of a second (0: no lap yet): the time its own lap list at the top right shows for that lap, the line's crossing taken within the step (the progress record's best lap, +0x1CC: its minutes, seconds and thousandths). The first lap, from GO, counts. Not seat.best_lap (the mode's whole steps)"""
 
+# --- a machine disqualified in the results (rule set 3, api 0.7.60; the owner, 2026-12-11, of the fast lap: "If a player
+# races on fast lap and simply sits there without completing any laps, they get a time of 30 seconds. They should be
+# disqualified.")
+
+[[seat_read]]
+name = "disqualified"
+id = 104
+since = 3
+type = "bool"
+doc = """the mode has disqualified the seat (seat.disqualified): its results row will be the game's DISQUALIFIED. The block's engine page (mode.h DISQUALIFIED)"""
+
 [[race_read]]
 name = "steps"
 id = 0
@@ -2826,6 +2837,14 @@ since = 3
 args = ["seat", "int", "int", "font"]
 where = """the block's score records (runner mode_hud.h SCORES, as show_score: the time in thousandths + 1, and the label word with SCORE_TIME set); the window's WINDOW_SCORE_TIME (mode_hud.h) says the number is a time, in thousandths, which the image's race_time_score draws as the race time's call does (fn_1_CBC24: two digits of minutes, the ' picture 0x943E, two of seconds, the " picture 0x943F, three of thousandths, each over its shadow, the race time's places from x 444 to 596 at y 81). The file writes `show_time s, n;`, `show_time s, n, "TEXT";` or `show_time s, n, "TEXT", FONT;` as show_score"""
 doc = """`show_time s, n;`, `show_time s, n, "TEXT";` or `show_time s, n, "TEXT", FONT;`: SCORE as show_score shows it, but the number is a time in thousandths of a second (a read such as seat.best_lap_time as it is) and is drawn as the race time is, minutes, seconds and thousandths (01'03"456), in the race time's own digits and marks at the race time's place, under the label TEXT (or POINTS) as show_score's. Held to 0 .. 99'59"999. `show_score s off` hides it; show_score and show_time write the same part, the last one written is shown. The status board and the lobby's standings get the time in thousandths as the score"""
+
+[[action]]
+name = "seat.disqualified"
+id = 100
+since = 3
+args = ["seat", "bool"]
+where = """the block's engine page: the seat's bit in DISQUALIFIED (mode.h), which only the end clause (mode.cpp EndClause) acts on: the seat's results record's state (+0xE) is the game's 0xFE, the byte the game writes itself for a machine that went out (fn_1_2E928) and the times list draws as DISQUALIFIED in place of a time (fn_1_144F40, fn_1_148950); no time and no seat.result_time are written for it; its row comes after every other seat's, the disqualified among themselves by the mode's places, then the standing. Nothing else acts on it: the machine is not out (the end hands it to the CPU as any racing seat), the race's events and places are as before"""
+doc = """the seat's row in the results is the game's DISQUALIFIED, with no time, after every racer not disqualified (several: by the places the mode gave them, then the race order), when the race ends; nothing changes before the end: the seat races on, is not out and is not stopped. Written at any time before the end; the last value written counts; off takes it back"""
 
 # --- the clock's beeps (rule set 3, api 0.7.60; the owner, 2026-12-11, of the timed race: "I don't like the audio alert
 # that plays when the player gets low on time").
