@@ -66,7 +66,8 @@ frozen = "ab59a22a5ffe9aaa45097afbb259150d3f079d1c5311ef0ab77be7aad84e01c1"
 
 [[levels.rule_set]]
 number = 3
-version = "0.7.60"       # open: the race's values as properties (the owner's philosophy of 2026-12-09): the clock (race.clock_limit, the event time_up), side and spin attacks per machine, the race's laps (race.laps), the clock's beeps (clock_beeps), a seat disqualified in the results (seat.disqualified)
+version = "0.7.60"       # the race's values as properties (the owner's philosophy of 2026-12-09): the clock (race.clock_limit, the event time_up), side and spin attacks per machine, the race's laps (race.laps), the clock's beeps (clock_beeps), a seat disqualified in the results (seat.disqualified)
+frozen = "59ecf3ce3cbdcdb7dfceb47555d23027b1b747f97f3acf5330327666b62a0c16"
 
 [levels.limit]           # a limit of [api] that came after rule set 1, and the rule set it arrived in
 say_text = 2
