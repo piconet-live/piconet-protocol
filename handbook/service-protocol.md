@@ -217,7 +217,8 @@ players).
 Play's rotation from (`source`: `bucket`, the stack's mode store; `local copy`, its last good copy while the bucket
 cannot be reached; `image seed`, the image's quickplay folder while neither is there; `image`, a server with no store),
 a `fault` line while it is not the bucket's, and the rotation's modes (`modes`: `file`, `name`,
-the package's `hash`, `role` normal, spicy or lobby, a spicy one's `weight`). The operator and the deploy tooling read
+the package's `hash`, `role` normal, spicy, always (a spicy option on every vote's cards, `always = true`, with no
+weight) or lobby, a spicy one's `weight`). The operator and the deploy tooling read
 it; no launcher does. Written only when the server has a rotation: a reader from before passes over it.
 
 **The key in `hello`** (`Hello.Key`): the launcher's secret, 32 random bytes in base64url without padding (43
