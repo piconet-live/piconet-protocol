@@ -19,10 +19,11 @@ param side     "Side attacks" choice ["On", "Off"] default "On";   // On: the ga
 param pack         "Stats"                choice ["GX Unleashed", "F-Zero GX+", "stock", "file"] default "GX Unleashed";   // Quick Play: GX Unleashed
 param setting_low  "Machine setting from" number 0..100 default 100;
 param setting_high "Machine setting to"   number 0..100 default 100;   // Quick Play: 100, top speed, fixed
+param mines_back   "Mines respawn"        number 50..5000 step 50 or "Off" default 200;   // milliseconds; Quick Play: 200, `on`
 
 cpus on;          // players may vote CPUs in
 stats pack;   // Quick Play's pack, mines and machine setting (a word left out is the game's own)
-mine_regen on;
+mine_regen mines_back;
 machine_setting setting_low..setting_high;
 start_gap 0;      // everyone on slot 0's spot
 contact off;
