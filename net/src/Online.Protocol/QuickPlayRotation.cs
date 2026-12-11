@@ -109,8 +109,9 @@ public sealed record RotationMode(string File, ModePackage Package, string Hash,
 }
 
 /// <summary>A spicy option of the rotation: its mode (whose file says the courses it is raced on) and its weight in the
-/// draw among the spicy options.</summary>
-public sealed record RotationSpicy(RotationMode Mode, int Weight);
+/// draw among the spicy options. Always (<c>always = true</c>): on every vote's cards instead, one card of
+/// <see cref="QuickPlayRotation.SpicyCards"/>, and in no draw (its weight 0).</summary>
+public sealed record RotationSpicy(RotationMode Mode, int Weight, bool Always = false);
 
 /// <summary>One option of Quick Play's vote: a course (<see cref="CourseVote.RandomCourse"/> for "Random course") with
 /// the mode it is raced in; Spicy: one of the rotation's spicy options.</summary>
@@ -122,8 +123,8 @@ public sealed record QuickPlayOption(int Course, RotationMode Mode, bool Spicy)
 /// <summary>
 /// Quick Play's rotation (piconet-docs research/game-modes/ design 6): the coordinator's list of mode files, its
 /// <c>quickplay.toml</c>, and those files compiled. A vote card is a (course, mode) pair: the vote shows
-/// <see cref="Cards"/> course cards, <see cref="SpicyCards"/> of them spicy (each another spicy option while there
-/// are more), and "Random course", which lands
+/// <see cref="Cards"/> course cards, <see cref="SpicyCards"/> of them spicy (an option that is always on the cards,
+/// each, and the rest drawn: each another spicy option while there are more), and "Random course", which lands
 /// on a spicy option with the chance <see cref="RandomSpicyChance"/>. Which courses a mode races on is its own file's
 /// <c>courses</c> word (left out, or <c>all</c>: the pool); the rotation says only which modes, their weights and the
 /// card counts. Quick Play never has leaderboards: a file that
@@ -155,7 +156,8 @@ public sealed class QuickPlayRotation
     /// <summary>The course cards a vote shows, besides "Random course".</summary>
     public int Cards { get; }
 
-    /// <summary>The spicy cards among them (when the pool holds a spicy option's course).</summary>
+    /// <summary>The spicy cards among them (when the pool holds a spicy option's course): one of each option that is
+    /// <see cref="RotationSpicy.Always"/>, the rest drawn from the others.</summary>
     public int SpicyCards { get; }
 
     /// <summary>The chance that "Random course" lands on a spicy option, 0 to 1.</summary>
@@ -229,24 +231,8 @@ public sealed class QuickPlayRotation
         {
             throw new InvalidDataException($"{FileName}: no [normal] option: the mode every other card races");
         }
-        var (normalMode, _) = Option(folder, normal, "[normal]", modes, weighted: false);
-        var spicy = new List<RotationSpicy>();
-        if (table.TryGetValue("spicy", out var s))
-        {
-            if (s is not TomlTableArray options)
-            {
-                throw new InvalidDataException($"{FileName}: spicy is a list of options, [[spicy]]");
-            }
-            foreach (var option in options)
-            {
-                var (mode, weight) = Option(folder, option, $"[[spicy]] {spicy.Count + 1}", modes, weighted: true);
-                spicy.Add(new RotationSpicy(mode, weight));
-            }
-        }
-        if (spicyCards > 0 && spicy.Count == 0)
-        {
-            throw new InvalidDataException($"{FileName}: spicy_cards is {spicyCards}, and there is no [[spicy]] option");
-        }
+        var (normalMode, _) = Option(folder, normal, "[normal]", modes, spicy: false, weighted: false);
+        var spicy = SpicyOptions(folder, table, modes, spicyCards);
         var lobbyModes = new List<RotationMode>();
         if (table.TryGetValue("lobby_modes", out var l))
         {
@@ -268,8 +254,54 @@ public sealed class QuickPlayRotation
         return new QuickPlayRotation(cards, spicyCards, chance, showLaps, normalMode, spicy, lobbyModes);
     }
 
+    /// <summary>The <c>[[spicy]]</c> options, in the file's order, checked against <c>spicy_cards</c>: an option
+    /// always on the cards (<see cref="Always"/>) is one of them each, so they are no more than it, and the rest need an
+    /// option that is drawn; an always option's mode is named by no other option.</summary>
+    private static List<RotationSpicy> SpicyOptions(string folder, TomlTable table, Dictionary<string, RotationMode> modes, int spicyCards)
+    {
+        var spicy = new List<RotationSpicy>();
+        if (table.TryGetValue("spicy", out var s))
+        {
+            if (s is not TomlTableArray options)
+            {
+                throw new InvalidDataException($"{FileName}: spicy is a list of options, [[spicy]]");
+            }
+            foreach (var option in options)
+            {
+                var what = $"[[spicy]] {spicy.Count + 1}";
+                var always = Always(option, what);
+                var (mode, weight) = Option(folder, option, what, modes, spicy: true, weighted: !always);
+                spicy.Add(new RotationSpicy(mode, weight, always));
+            }
+        }
+        if (spicyCards > 0 && spicy.Count == 0)
+        {
+            throw new InvalidDataException($"{FileName}: spicy_cards is {spicyCards}, and there is no [[spicy]] option");
+        }
+        var alwaysCount = spicy.Count(o => o.Always);
+        if (alwaysCount > spicyCards)
+        {
+            var named = string.Join(", ", spicy.Select((o, i) => (o, i)).Where(x => x.o.Always).Select(x => $"[[spicy]] {x.i + 1} ({x.o.Mode.File})"));
+            throw new InvalidDataException($"{FileName}: {alwaysCount} [[spicy]] options are always on the cards, more than spicy_cards = {spicyCards}: {named}");
+        }
+        if (alwaysCount > 0 && spicyCards > alwaysCount && spicy.All(o => o.Always))
+        {
+            throw new InvalidDataException($"{FileName}: spicy_cards is {spicyCards}, {alwaysCount} of them always, and no [[spicy]] option without always to draw the rest from");
+        }
+        for (var i = 0; i < spicy.Count; i++)
+        {
+            var file = spicy[i].Mode.File;
+            if (spicy[i].Always && spicy.Count(o => o.Mode.File == file) > 1)
+            {
+                throw new InvalidDataException($"{FileName} [[spicy]] {i + 1}: {file} is always on the cards, and another [[spicy]] option names it too");
+            }
+        }
+        return spicy;
+    }
+
     /// <summary>A vote's options: <see cref="Cards"/> course cards from the pool, <see cref="SpicyCards"/> of them
-    /// spicy (each a spicy option from the spicy bag, on one course from that mode's bag, among those of its list the
+    /// spicy (first one of each option that is always on the cards, in the file's order, then the rest each a spicy
+    /// option from the spicy bag of the others; each on one course from that mode's bag, among those of its list the
     /// pool holds; a normal card when none is held), taken first, and the normal cards from the normal mode's bag, at
     /// places drawn among the cards, every course once; then "Random course". Each spicy card is another option while
     /// one not yet on a card has a course left (so two spicy cards of a rotation of two are both of them); only past
@@ -285,7 +317,16 @@ public sealed class QuickPlayRotation
         ArgumentNullException.ThrowIfNull(bags);
         var used = new HashSet<int>();
         var spicy = new List<QuickPlayOption>();
-        for (var i = 0; i < SpicyCards && SpicyOption(pool, draw, bags, used, spicy, allowed) is { } option; i++)
+        var always = Spicy.Where(s => s.Always).ToList();
+        foreach (var option in always)
+        {
+            if (Course(option.Mode, pool, draw, bags, used, allowed) is { } course)
+            {
+                spicy.Add(new QuickPlayOption(course, option.Mode, true));
+                used.Add(course);
+            }
+        }
+        for (var i = 0; i < SpicyCards - always.Count && SpicyOption(pool, draw, bags, used, spicy, allowed) is { } option; i++)
         {
             spicy.Add(option);
             used.Add(option.Course);
@@ -312,8 +353,8 @@ public sealed class QuickPlayRotation
     public IReadOnlyList<QuickPlayOption> Vote(IReadOnlyList<int> pool, Func<int, int> draw) => Vote(pool, draw, new RotationBags());
 
     /// <summary>What "Random course" races: with the chance <see cref="RandomSpicyChance"/> a spicy option (the spicy
-    /// bag's next, then the next course of its bag the pool holds), otherwise the normal mode on the next course of its
-    /// bag. The bags are the vote's (<see cref="Vote(IReadOnlyList{int}, Func{int, int}, RotationBags, Func{int, RotationMode, bool}?)"/>),
+    /// bag's next, never one that is always on the cards, then the next course of its bag the pool holds), otherwise
+    /// the normal mode on the next course of its bag. The bags are the vote's (<see cref="Vote(IReadOnlyList{int}, Func{int, int}, RotationBags, Func{int, RotationMode, bool}?)"/>),
     /// and so is <paramref name="allowed"/>, which gives way when the normal mode has nothing else. A list the pool
     /// holds nothing of is drawn from whole: the mode's word stands over the pool.</summary>
     public QuickPlayOption Random(IReadOnlyList<int> pool, Func<int, int> draw, RotationBags bags,
@@ -322,7 +363,7 @@ public sealed class QuickPlayRotation
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(draw);
         ArgumentNullException.ThrowIfNull(bags);
-        if (Spicy.Count > 0 && draw(ChanceSteps) < RandomSpicyChance * ChanceSteps && SpicyOption(pool, draw, bags, [], [], allowed) is { } spicy)
+        if (Spicy.Any(s => !s.Always) && draw(ChanceSteps) < RandomSpicyChance * ChanceSteps && SpicyOption(pool, draw, bags, [], [], allowed) is { } spicy)
         {
             return spicy;
         }
@@ -337,15 +378,15 @@ public sealed class QuickPlayRotation
     /// <summary>One draw by itself, of bags of its own.</summary>
     public QuickPlayOption Random(IReadOnlyList<int> pool, Func<int, int> draw) => Random(pool, draw, new RotationBags());
 
-    /// <summary>The spicy bag's next option with a course left (of the pool, not <paramref name="used"/>, allowed), on
-    /// the next such course of its bag: an option not yet on one of the vote's <paramref name="cards"/> while there is
+    /// <summary>The spicy bag's next option (of those not always on the cards) with a course left (of the pool, not
+    /// <paramref name="used"/>, allowed), on the next such course of its bag: an option not yet on one of the vote's <paramref name="cards"/> while there is
     /// one, else any. Null: no option has a course left.</summary>
     private QuickPlayOption? SpicyOption(IReadOnlyList<int> pool, Func<int, int> draw, RotationBags bags, HashSet<int> used,
         IReadOnlyList<QuickPlayOption> cards, Func<int, RotationMode, bool>? allowed)
     {
-        RotationMode Mode(string file) => Spicy.First(s => s.Mode.File == file).Mode;
+        RotationMode Mode(string file) => Spicy.First(s => s.Mode.File == file && !s.Always).Mode;
         bool Open(string file) => Mode(file) is var mode && Within(mode, pool).Any(c => !used.Contains(c) && (allowed?.Invoke(c, mode) ?? true));
-        var files = Spicy.SelectMany(s => Enumerable.Repeat(s.Mode.File, s.Weight)).ToList();
+        var files = Spicy.Where(s => !s.Always).SelectMany(s => Enumerable.Repeat(s.Mode.File, s.Weight)).ToList();
         if (!bags.Spicy.TryTake(files, draw, f => Open(f) && !cards.Any(c => c.Mode.File == f), out var chosen)
             && !bags.Spicy.TryTake(files, draw, Open, out chosen))
         {
@@ -365,9 +406,9 @@ public sealed class QuickPlayRotation
         mode.Terms.Courses is { Count: > 0 } listed ? listed.Where(pool.Contains) : pool;
 
     private static (RotationMode Mode, int Weight) Option(string folder, TomlTable option,
-        string what, Dictionary<string, RotationMode> modes, bool weighted)
+        string what, Dictionary<string, RotationMode> modes, bool spicy, bool weighted)
     {
-        string[] keys = weighted ? ["mode", "weight"] : ["mode"];
+        string[] keys = spicy ? ["mode", "weight", "always"] : ["mode"];
         if (option.ContainsKey("courses"))
         {
             throw new InvalidDataException($"{FileName} {what}: courses is no key of the rotation any more: the mode file says them, courses [\"Venue: Track\"]; (left out: the pool)");
@@ -387,6 +428,26 @@ public sealed class QuickPlayRotation
         }
         var weight = weighted ? Whole(option, "weight", 1, 1, 1000, $" {what}") : 0;
         return (mode, weight);
+    }
+
+    /// <summary>A spicy option's <c>always</c>: true, on every vote's cards, and then no weight (it is in no draw);
+    /// false or left out, drawn at its weight.</summary>
+    private static bool Always(TomlTable option, string what)
+    {
+        if (!option.TryGetValue("always", out var a))
+        {
+            return false;
+        }
+        if (a is not bool always)
+        {
+            throw new InvalidDataException($"{FileName} {what}: always is true or false");
+        }
+        if (always && option.ContainsKey("weight"))
+        {
+            var file = option.TryGetValue("mode", out var m) && m is string f ? $" ({f})" : "";
+            throw new InvalidDataException($"{FileName} {what}{file}: an option always on the cards is in no draw: always = true, or a weight, not both");
+        }
+        return always;
     }
 
     private static RotationMode Compiled(string folder, string file, bool rotation = true)

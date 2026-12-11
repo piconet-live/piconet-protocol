@@ -905,4 +905,195 @@ public sealed class QuickPlayRotationTests : IDisposable
         var error = Assert.Throws<InvalidDataException>(() => QuickPlayRotation.Read(folder));
         Assert.Contains(says, error.Message, StringComparison.Ordinal);
     }
+
+    /// <summary>A rotation of eleven cards, <paramref name="spicyCards"/> of them spicy: an option always on the cards for
+    /// each of <paramref name="alwaysWords"/> (a0.fzmode, a1.fzmode, ..., whose words they are) and
+    /// <paramref name="drawn"/> drawn options at weight 1 (d0.fzmode, ...), mode files of the test's own on the pool.
+    /// <paramref name="alwaysKey"/>: what the drawn options say of always (empty: nothing).</summary>
+    private QuickPlayRotation WithAlways(int spicyCards, string[] alwaysWords, int drawn, string alwaysKey = "")
+    {
+        var options = string.Concat(alwaysWords.Select((_, i) => $"[[spicy]]\nmode = \"a{i}.fzmode\"\nalways = true\n"))
+            + string.Concat(Enumerable.Range(0, drawn).Select(i => $"[[spicy]]\nmode = \"d{i}.fzmode\"\nweight = 1\n{alwaysKey}"));
+        var folder = WithFile($"cards = 11\nspicy_cards = {spicyCards}\nrandom_spicy_chance = 0.5\n[normal]\nmode = \"n.fzmode\"\n{options}");
+        WriteAlwaysModes(folder, alwaysWords, drawn);
+        return QuickPlayRotation.Read(folder);
+    }
+
+    private static void WriteAlwaysModes(string folder, string[] alwaysWords, int drawn)
+    {
+        File.WriteAllText(Path.Combine(folder, "n.fzmode"), "mode \"N\" { api 1; }\n");
+        for (var i = 0; i < alwaysWords.Length; i++)
+        {
+            File.WriteAllText(Path.Combine(folder, $"a{i}.fzmode"), $"mode \"A{i}\" {{ api 1; badge \"A{i}\"; }}\n{alwaysWords[i]}\n");
+        }
+        for (var i = 0; i < drawn; i++)
+        {
+            File.WriteAllText(Path.Combine(folder, $"d{i}.fzmode"), $"mode \"D{i}\" {{ api 1; badge \"D{i}\"; }}\n");
+        }
+    }
+
+    /// <summary>Two options always on the cards among four spicy cards: over many votes of a lobby's kept bags, every vote
+    /// has both, once each, and two more drawn from the other options' bag, which differ from them and from each other;
+    /// eleven cards on eleven courses and Random. Each always option goes through its own bag of courses (every course
+    /// about as often) and takes every place; the drawn ones take turns. Random's spicy draw never lands on an always
+    /// option (it is on the cards anyway), only on the drawn ones.</summary>
+    [Fact]
+    public void TwoAlwaysOptionsAreOnEveryVoteAndTheOtherTwoAreDrawn()
+    {
+        var rotation = WithAlways(4, ["", ""], 5);
+        Assert.Equal([(true, 0), (true, 0), (false, 1), (false, 1), (false, 1), (false, 1), (false, 1)], rotation.Spicy.Select(s => (s.Always, s.Weight)));
+        var (bags, random) = (new RotationBags(), new Random(41));
+        var alwaysCourses = new Dictionary<string, List<int>> { ["a0.fzmode"] = [], ["a1.fzmode"] = [] };
+        var places = new HashSet<int>();
+        var drawnTimes = new Dictionary<string, int>();
+        const int votes = 1000;
+        for (var round = 0; round < votes; round++)
+        {
+            var vote = rotation.Vote(CoursePool.Default, random.Next, bags).ToList();
+            Assert.Equal(12, vote.Count);
+            Assert.Equal(CourseVote.RandomCourse, vote[^1].Course);
+            Assert.Equal(11, vote.Take(11).Select(o => o.Course).Distinct().Count());
+            var spicy = vote.Where(o => o.Spicy).ToList();
+            Assert.Equal(4, spicy.Count);
+            Assert.All(spicy, o => Assert.Equal(o.Mode.Package.Badge, o.Card.Badge));
+            Assert.All(vote.Where(o => !o.Spicy), o => Assert.Null(o.Card.Badge));
+            foreach (var file in alwaysCourses.Keys)
+            {
+                var card = Assert.Single(spicy, o => o.Mode.File == file);
+                alwaysCourses[file].Add(card.Course);
+                if (file == "a0.fzmode")
+                {
+                    places.Add(vote.IndexOf(card));
+                }
+            }
+            var others = spicy.Where(o => !alwaysCourses.ContainsKey(o.Mode.File)).ToList();
+            Assert.Equal(2, others.Count);
+            Assert.All(others, o => Assert.StartsWith("d", o.Mode.File, StringComparison.Ordinal));
+            Assert.NotEqual(others[0].Mode.File, others[1].Mode.File);
+            foreach (var o in others)
+            {
+                drawnTimes[o.Mode.File] = drawnTimes.GetValueOrDefault(o.Mode.File) + 1;
+            }
+        }
+        Assert.Equal(Enumerable.Range(0, 11), places.Order());
+        // the first takes its bag's next course every vote: every course once a pass; the second passes over a course the
+        // first holds that vote, which keeps its place in its bag, so its passes are every course about as often
+        foreach (var pass in alwaysCourses["a0.fzmode"].Chunk(CoursePool.Default.Count).Where(c => c.Length == CoursePool.Default.Count))
+        {
+            Assert.Equal(CoursePool.Default.Order(), pass.Order());
+        }
+        var second = alwaysCourses["a1.fzmode"].CountBy(c => c).ToDictionary();
+        Assert.Equal(CoursePool.Default.Order(), second.Keys.Order());
+        Assert.InRange(second.Values.Max() - second.Values.Min(), 0, 2);
+        Assert.Equal(["d0.fzmode", "d1.fzmode", "d2.fzmode", "d3.fzmode", "d4.fzmode"], drawnTimes.Keys.Order(StringComparer.Ordinal));
+        Assert.All(drawnTimes.Values, n => Assert.InRange(n, 2 * votes / 5 - 10, 2 * votes / 5 + 10));   // the bag: turns
+        var draws = Enumerable.Range(0, 4000).Select(_ => rotation.Random(CoursePool.Default, random.Next, bags)).ToList();
+        Assert.DoesNotContain(draws, d => d.Mode.File.StartsWith('a'));
+        Assert.Equal(["d0.fzmode", "d1.fzmode", "d2.fzmode", "d3.fzmode", "d4.fzmode"], draws.Where(d => d.Spicy).Select(d => d.Mode.File).Distinct().Order(StringComparer.Ordinal));
+        Assert.InRange(draws.Count(d => d.Spicy) / (double)draws.Count, 0.45, 0.55);
+    }
+
+    /// <summary>An always option with no course left to it (none of its list in the pool, or every one refused by the
+    /// vote's holder) is no card that vote, as a drawn spicy option with none: a normal card takes its place, and the
+    /// drawn spicy cards stay as many as before (spicy_cards less the always options).</summary>
+    [Fact]
+    public void AnAlwaysOptionWithNoCourseLeftIsANormalCard()
+    {
+        var rotation = WithAlways(4, ["courses [\"Lightning: Loop Cross\"];", ""], 5);
+        var random = new Random(42);
+        var bags = new RotationBags();
+        var pool = CoursePool.Default.Where(c => c != 8).ToList();
+        static bool NoA1(int course, RotationMode mode) => mode.File != "a1.fzmode";
+        for (var round = 0; round < 200; round++)
+        {
+            foreach (var (vote, missing) in new[] { (rotation.Vote(pool, random.Next, bags), "a0.fzmode"), (rotation.Vote(CoursePool.Default, random.Next, bags, NoA1), "a1.fzmode") })
+            {
+                Assert.Equal(12, vote.Count);
+                Assert.Equal(11, vote.Take(11).Select(o => o.Course).Distinct().Count());
+                var spicy = vote.Where(o => o.Spicy).ToList();
+                Assert.Equal(3, spicy.Count);
+                Assert.DoesNotContain(spicy, o => o.Mode.File == missing);
+                Assert.Single(spicy, o => o.Mode.File.StartsWith('a'));
+                Assert.Equal(2, spicy.Count(o => o.Mode.File.StartsWith('d')));
+            }
+            var withIt = rotation.Vote(CoursePool.Default, random.Next, bags);
+            Assert.Equal(8, Assert.Single(withIt, o => o.Mode.File == "a0.fzmode").Course);
+            Assert.Equal(4, withIt.Count(o => o.Spicy));
+        }
+    }
+
+    /// <summary><c>always = false</c> is the same as leaving it out: the same draws make the same votes and the same
+    /// Random, so a rotation without always options votes as it did before the key.</summary>
+    [Fact]
+    public void AlwaysFalseIsTheSameAsLeavingItOut()
+    {
+        var plain = WithAlways(2, [], 3);
+        var said = WithAlways(2, [], 3, "always = false\n");
+        Assert.All(said.Spicy, s => Assert.False(s.Always));
+        var (plainBags, saidBags, a, b) = (new RotationBags(), new RotationBags(), new Random(43), new Random(43));
+        for (var round = 0; round < 300; round++)
+        {
+            Assert.Equal(plain.Vote(CoursePool.Default, a.Next, plainBags), said.Vote(CoursePool.Default, b.Next, saidBags), Same);
+            Assert.Equal(plain.Random(CoursePool.Default, a.Next, plainBags), said.Random(CoursePool.Default, b.Next, saidBags), Same);
+        }
+        static bool Same(QuickPlayOption x, QuickPlayOption y) => (x.Course, x.Mode.File, x.Spicy) == (y.Course, y.Mode.File, y.Spicy);
+    }
+
+    [Theory]
+    [InlineData(2, "[[spicy]]\nmode = \"a0.fzmode\"\nalways = true\nweight = 2", "[[spicy]] 1 (a0.fzmode): an option always on the cards is in no draw: always = true, or a weight, not both")]
+    [InlineData(2, "[[spicy]]\nmode = \"a0.fzmode\"\nalways = \"yes\"", "[[spicy]] 1: always is true or false")]
+    [InlineData(2, "[[spicy]]\nmode = \"d0.fzmode\"\nweight = 1\n[[spicy]]\nmode = \"a0.fzmode\"\nalways = true\n[[spicy]]\nmode = \"a1.fzmode\"\nalways = true\n[[spicy]]\nmode = \"a2.fzmode\"\nalways = true",
+        "3 [[spicy]] options are always on the cards, more than spicy_cards = 2: [[spicy]] 2 (a0.fzmode), [[spicy]] 3 (a1.fzmode), [[spicy]] 4 (a2.fzmode)")]
+    [InlineData(3, "[[spicy]]\nmode = \"a0.fzmode\"\nalways = true\n[[spicy]]\nmode = \"a1.fzmode\"\nalways = true", "spicy_cards is 3, 2 of them always, and no [[spicy]] option without always")]
+    [InlineData(3, "[[spicy]]\nmode = \"a0.fzmode\"\nalways = true\n[[spicy]]\nmode = \"a0.fzmode\"\nweight = 1", "[[spicy]] 1: a0.fzmode is always on the cards, and another [[spicy]] option names it too")]
+    public void AnAlwaysOptionThatDoesNotLoadSaysWhy(int spicyCards, string options, string says)
+    {
+        var folder = WithFile($"spicy_cards = {spicyCards}\n[normal]\nmode = \"n.fzmode\"\n{options}");
+        WriteAlwaysModes(folder, ["", "", ""], 1);
+        var error = Assert.Throws<InvalidDataException>(() => QuickPlayRotation.Read(folder));
+        Assert.StartsWith(QuickPlayRotation.FileName, error.Message, StringComparison.Ordinal);
+        Assert.Contains(says, error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>The official modes with Timed race and Fast lap always on the cards (the owner, 2026-12-11: "make them
+    /// show on every single vote for spicy ... 2 are fast lap and timed race, and 2 are whatever else"): the official
+    /// file with spicy_cards = 4 and the two as always options loads, and every vote of a lobby's kept bags has both
+    /// (their badges), two more of the five drawn options, different, eleven courses and Random, also while the last
+    /// race's Death Race is refused. Random never lands on the two.</summary>
+    [Fact]
+    public void TheOfficialModesTakeTimedRaceAndFastLapOnEveryVote()
+    {
+        var official = RepositoryFolder.Protocol("protocol", "quickplay");
+        foreach (var file in Directory.GetFiles(official, "*.fzmode"))
+        {
+            File.Copy(file, Path.Combine(_folder, Path.GetFileName(file)), overwrite: true);
+        }
+        var toml = File.ReadAllText(Path.Combine(official, QuickPlayRotation.FileName));
+        Assert.Contains("spicy_cards = 1 ", toml, StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(_folder, QuickPlayRotation.FileName), toml.Replace("spicy_cards = 1 ", "spicy_cards = 4 ", StringComparison.Ordinal)
+            + "\n[[spicy]]\nmode = \"timed_race.fzmode\"\nalways = true\n\n[[spicy]]\nmode = \"fast_lap.fzmode\"\nalways = true\n");
+        var rotation = QuickPlayRotation.Read(_folder);
+        Assert.Equal(4, rotation.SpicyCards);
+        Assert.Equal(["fast_lap.fzmode", "timed_race.fzmode"], rotation.Spicy.Where(s => s.Always).Select(s => s.Mode.File).Order(StringComparer.Ordinal));
+        string[] drawnFiles = ["crown.fzmode", "death_race.fzmode", "ghost_race.fzmode", "knockout.fzmode", "overdrive.fzmode"];
+        static bool NotTheLastRace(int course, RotationMode mode) => !(course == 14 && mode.File == "death_race.fzmode");
+        var (bags, random, seen) = (new RotationBags(), new Random(44), new HashSet<string>());
+        for (var round = 0; round < 2000; round++)
+        {
+            var vote = rotation.Vote(CoursePool.Default, random.Next, bags, round % 2 == 0 ? null : NotTheLastRace);
+            Assert.Equal(12, vote.Count);
+            Assert.Equal(11, vote.Take(11).Select(o => o.Course).Distinct().Count());
+            var spicy = vote.Where(o => o.Spicy).ToList();
+            Assert.Equal(4, spicy.Count);
+            Assert.Equal("TIMED", Assert.Single(spicy, o => o.Mode.File == "timed_race.fzmode").Card.Badge);
+            Assert.Equal("FAST LAP", Assert.Single(spicy, o => o.Mode.File == "fast_lap.fzmode").Card.Badge);
+            var others = spicy.Where(o => drawnFiles.Contains(o.Mode.File)).ToList();
+            Assert.Equal(2, others.Count);
+            Assert.NotEqual(others[0].Mode.File, others[1].Mode.File);
+            seen.UnionWith(others.Select(o => o.Mode.File));
+            var drawn = rotation.Random(CoursePool.Default, random.Next, bags);
+            Assert.False(drawn.Mode.File is "timed_race.fzmode" or "fast_lap.fzmode");
+        }
+        Assert.Equal(drawnFiles, seen.Order(StringComparer.Ordinal));
+    }
 }
