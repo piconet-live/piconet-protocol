@@ -19,6 +19,7 @@ param setting_high "Machine setting to"   number 0..100 default 100;
 param pack        "Stats"           choice ["GX Unleashed", "F-Zero GX+", "stock", "file"] default "GX Unleashed";
 param cpu_racers  "CPU racers"      choice ["Off", "Vote", "Always"] default "Vote";   // Vote: players may vote CPUs in, as Quick Play does; Always: CPUs take the empty seats with no vote; Off: none
 param lives       "Lives"           number 1..9 default 3;   // 1: the game's own rule, one wreck and out
+param side        "Side attacks"    choice ["On", "Off"] default "On";   // On: the game's own
 
 cpus cpu_racers;
 finish_limit finish_in;   // a mode owns its ending: Quick Play's own end, as today
@@ -42,3 +43,10 @@ laps by course {
   else: 3;
 }
 laps lap_count;   // "By course": the table above
+
+rule "Side attacks" {
+  // Off: no machine side-attacks, CPUs included (the race's value from the first picture on); On writes nothing
+  event game_start;
+  when side == 1;
+  do { race.side_attacks = off; }
+}

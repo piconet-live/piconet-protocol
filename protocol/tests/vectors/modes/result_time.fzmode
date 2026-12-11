@@ -1,0 +1,58 @@
+// A machine's results time and a time on the HUD (api 0.7.60), both in thousandths: seat.result_time written, read
+// back, given back and held to its top; show_time with its label; the game's own best lap (seat.best_lap_time) and the
+// places by it, as fast_lap.fzmode places its racers (two laps less than a step apart placed by their thousandths).
+mode "Results time" { api 0.7.60; about "A vector of seat.result_time and show_time."; }
+
+clock_limit 10s;
+laps unlimited;
+race_waits everyone;
+
+global int seen;     // every seat's results time as read, summed (-1 a seat with none)
+global int best;     // every seat's best lap as the game times it, summed (0 a seat with no lap)
+
+rule "Results times" {
+  event every step;
+  when race.started and race.steps >= 1s;
+  do {
+    int n = 20000;
+    for each seat { seat.result_time = n; n += 1017; }
+  }
+}
+
+rule "One given back" {
+  event every step;
+  when race.steps >= 2s;
+  do { for each seat where seat.result_time == 21017 { seat.result_time = -1; } }
+}
+
+rule "Past the top" {
+  event every step;
+  when race.steps >= 3s;
+  do { for each seat where seat.result_time == 23051 { seat.result_time = 9999999; } }
+}
+
+rule "Read back" {
+  event every step;
+  do {
+    int sum = 0;
+    int lapped = 0;
+    for each seat { sum += seat.result_time; lapped += seat.best_lap_time; }
+    seen = sum;
+    best = lapped;
+  }
+}
+
+rule "Shown as a time" {
+  event each seat;
+  while race.started;
+  do { show_time seat, 62345, "BEST"; }
+}
+
+rule "Places by best lap" {
+  event every step;
+  while race.started;
+  do {
+    int n = 1;
+    for each seat by seat.best_lap_time == 0, seat.best_lap_time, standing { seat.place = n; n += 1; }
+  }
+}

@@ -1,0 +1,108 @@
+FZMP format 1 api 3, 1390 bytes, hash 4eaf7de11a5d4c8be61f6423a9afc924647e01103aeb3ed09f6034ec47c7eb75
+HEAD name "Attacks" badge "" about "A vector of the attack words."
+PARM 0
+SETP 0
+VARS globals 3, seat words 0
+  global 0 = 0
+  global 1 = 0
+  global 2 = 0
+RULE 4
+  0 "No side attacks after your own first lap" event lap, locals 1, when none, while none, body 0000
+  1 "Seat 2 never spins" event race_start, locals 1, when none, while none, body 000a
+  2 "Read" event every step, locals 3, when none, while none, body 0043
+  3 "Everyone again" event every step, locals 1, when 00d8, while none, body 00ea
+CODE 242 bytes
+  ; rule 0 body
+  0000  LoadLocal 0
+  0002  Push 0
+  0007  Action seat.side_attacks
+  0009  End
+  ; rule 1 body
+  000a  Push 0
+  000f  StoreLocal 0
+  0011  LoadLocal 0
+  0013  RaceRead seats
+  0015  ILt
+  0016  JumpIfZero 0042
+  001b  LoadLocal 0
+  001d  SeatRead index
+  001f  Push 2
+  0024  IEq
+  0025  JumpIfZero 0033
+  002a  LoadLocal 0
+  002c  Push 0
+  0031  Action seat.spin_attacks
+  0033  LoadLocal 0
+  0035  Push 1
+  003a  IAdd
+  003b  StoreLocal 0
+  003d  Jump 0011
+  0042  End
+  ; rule 2 body
+  0043  Push -1
+  0048  StoreLocal 0
+  004a  Push 0
+  004f  StoreLocal 1
+  0051  LoadLocal 1
+  0053  RaceRead seats
+  0055  ILt
+  0056  JumpIfZero 007b
+  005b  LoadLocal 0
+  005d  Push -1
+  0062  IEq
+  0063  JumpIfZero 006c
+  0068  LoadLocal 1
+  006a  StoreLocal 0
+  006c  LoadLocal 1
+  006e  Push 1
+  0073  IAdd
+  0074  StoreLocal 1
+  0076  Jump 0051
+  007b  LoadLocal 0
+  007d  SeatRead side_attacks
+  007f  StoreGlobal 0
+  0082  Push -1
+  0087  StoreLocal 0
+  0089  Push 2
+  008e  StoreLocal 1
+  0090  Push 0
+  0095  StoreLocal 2
+  0097  LoadLocal 2
+  0099  RaceRead seats
+  009b  ILt
+  009c  JumpIfZero 00cb
+  00a1  LoadLocal 1
+  00a3  Push 0
+  00a8  IEq
+  00a9  JumpIfZero 00b2
+  00ae  LoadLocal 2
+  00b0  StoreLocal 0
+  00b2  LoadLocal 1
+  00b4  Push 1
+  00b9  ISub
+  00ba  StoreLocal 1
+  00bc  LoadLocal 2
+  00be  Push 1
+  00c3  IAdd
+  00c4  StoreLocal 2
+  00c6  Jump 0097
+  00cb  LoadLocal 0
+  00cd  SeatRead spin_attacks
+  00cf  StoreGlobal 1
+  00d2  RaceRead side_attacks
+  00d4  StoreGlobal 2
+  00d7  End
+  ; rule 3 when
+  00d8  RaceRead started
+  00da  Dup
+  00db  JumpIfZero 00e9
+  00e0  Pop
+  00e1  RaceRead steps
+  00e3  Push 3600
+  00e8  IGe
+  00e9  Ret
+  ; rule 3 body
+  00ea  Push 1
+  00ef  Action race.side_attacks
+  00f1  End
+SRC  872 bytes

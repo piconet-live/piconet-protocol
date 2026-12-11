@@ -106,7 +106,11 @@ step at its end) stays as it is. On the 135 replays of one player's folder (295.
 The parts come in this order and fill the file up to the results; each xz stream is one stream, LZMA2 at preset 9 with
 the extreme flag and a dictionary of its part's own size (4 KiB at least), checked by its CRC32. A reader takes no
 more than 128 MiB of memory for one, no header longer than 1 MiB and exactly the inputs' and checksums' lengths the
-steps make. A reader reads the file as the recording it was made of (`Expand`), whose steps between the whole
+steps make. A reader takes memory only for what it has checked (`ReadCompact`): a mask with a seat past 29 is refused,
+and the steps' count against each stream's xz index (what the stream says it unpacks to, read from its end) before a
+byte is unpacked; the steps are unpacked once only checked and once into the recording, a piece at a time, so a file
+costs the recording it really holds. A summary (the game's `ReplayInfo`, the launcher's list) reads the parts and the
+header and never unpacks the steps. A reader reads the file as the recording it was made of (`Expand`), whose steps between the whole
 checksums hold their folded byte; a playback compares each step's byte, and the whole checksum where the file keeps
 it (`ChecksumMatches`). The first step that differs is still found: a game that differed stays different (nothing is
 repaired), so a difference the byte cannot see (1 in 256) shows a step or a few later, and the next whole checksum is

@@ -52,7 +52,7 @@ namespace = "Online.Protocol"
 namespace = "fzgx::modes"
 
 [levels]
-newest = "0.6.5"
+newest = "0.7.60"
 
 [[levels.rule_set]]
 number = 1
@@ -61,14 +61,20 @@ frozen = "a74511ec7b891f87576f0ae9e0bc1844fd9b8555b2d41a9beb2ddc807073d75f"
 
 [[levels.rule_set]]
 number = 2
-version = "0.6.5"        # open: CPUs without a vote (`cpus always`), a mode's machines, speeds past 9000, live_places, the AX HUD, pause and say
+version = "0.6.5"        # CPUs without a vote (`cpus always`), a mode's machines, speeds past 9000, live_places, the AX HUD, pause and say
+frozen = "ab59a22a5ffe9aaa45097afbb259150d3f079d1c5311ef0ab77be7aad84e01c1"
+
+[[levels.rule_set]]
+number = 3
+version = "0.7.60"       # the race's values as properties (the owner's philosophy of 2026-12-09): the clock (race.clock_limit, the event time_up), side and spin attacks per machine, the race's laps (race.laps), the clock's beeps (clock_beeps), a seat disqualified in the results (seat.disqualified)
+frozen = "59ecf3ce3cbdcdb7dfceb47555d23027b1b747f97f3acf5330327666b62a0c16"
 
 [levels.limit]           # a limit of [api] that came after rule set 1, and the rule set it arrived in
 say_text = 2
 say_texts = 2
 
 [api]
-number = 2
+number = 3
 budget = 65536         # operations a step at worst: the compiler's static count, and the interpreter's backstop (a nested loop over 30 x 30 seats fits)
 queue = 256            # queued actions a step (a full queue is a fault): eight a seat for thirty seats
 globals = 256          # global words
@@ -608,6 +614,13 @@ id = 21
 kind = "discrete"
 doc = """the game starts: once, in the step before the first picture with the machines in it, on every game alike, with the setup words already in force. For what the players must see or feel from that first picture. No step of the machines has run and none will until countdown, so what needs one (the words listed in language 6) is refused here, as is wait"""
 
+[[event]]
+name = "time_up"
+id = 22
+since = 3
+kind = "discrete"
+doc = """the race's clock ran out (clock_limit; race.clock_limit, the time bonuses on top): the race clock (race.steps) reached it this step. Once at that step, the last kind of the step's events (after wrong_way); the step's other rules run too, then the actions are applied, then the clock ends the race (the end clause: the places the mode gave, the rest by the race order) unless an action of this step wrote race.clock_limit: then the race goes on to the new limit, at least one step more, and time_up comes again when the clock next runs out. Found at the mode point from the block's CLOCK (mode.h) and what the game's time bonus added since the last run, against the race clock: the same test as the end's. The compiler refuses it without clock_limit"""
+
 [[setup]]
 name = "laps"
 id = 0
@@ -685,7 +698,8 @@ id = 12
 args = [{ type = "int", least = 60, most = 65535 }]
 where = """the game's timed-mode timer, held from the step: rule 0x40000, R+0xA4 written at every mode point from the race \
 clock (never 0), the once-a-frame decrement skipped (main.rel 0x3A36C -> 0x3A448); at the limit the race ends (the end \
-clause). A time (5min) or steps, at most 65,535 (18 min 12 s)"""
+clause; from rule set 3, api 0.7.60, the seats still racing drive on under the CPU, as end_race says). A time (5min) or \
+steps, at most 65,535 (18 min 12 s)"""
 
 [[setup]]
 name = "rolling_start"
@@ -758,7 +772,7 @@ name = "boost_start"
 id = 23
 lobby = true
 args = [{ type = "switch" }]
-where = "the coordinator: the match start's rules (RACE_BOOST): on, boosting on the first lap; off, none. Left out: none, the game's own way"
+where = "the coordinator: the match start's rules (RACE_BOOST): on, boosting on the first lap; off, none. Left out: none, the game's own way. The game's free run (race type 3, laps unlimited) sets rule flag 0x10 itself (fn_1_36330); for a package of rule set 3 (api 0.7.60) and later the core writes the control block's BOOST_FROM_START 2 with off or left out, which clears it from the race start (fn_1_331EC then refuses the request until laps completed P+0x118 reaches 1), so the word holds in every race type; older packages keep the free run's boost from GO"
 [[setup]]
 name = "teams"
 id = 25
@@ -1432,6 +1446,48 @@ since = 2
 type = "bool"
 doc = "the step's row's boost button (bit 0x40 of byte 0); false for an AI-drives row. Read while the race stands too"
 
+[[seat_read]]
+name = "side_attacks"
+id = 100
+since = 3
+type = "bool"
+doc = """the seat may side-attack: its own value when a rule wrote seat.side_attacks since the race's value was last written, else the race's (race.side_attacks; the setup word side_attacks its start). The block's engine page (mode.h SIDE_OWN, SIDE_OFF)"""
+
+[[seat_read]]
+name = "spin_attacks"
+id = 101
+since = 3
+type = "bool"
+doc = """the seat may spin-attack: its own value when a rule wrote seat.spin_attacks since the race's value was last written, else the race's (race.spin_attacks; the setup word spin_attacks its start). The block's engine page (mode.h SPIN_OWN, SPIN_OFF)"""
+
+[[seat_read]]
+name = "result_time"
+id = 102
+since = 3
+type = "int"
+doc = """the time the results list shows for the seat, in thousandths of a second, as the mode gave it with seat.result_time; -1 while the mode has given none (the results then show the seat's own time: its finish, the race's clock at the end, or when it went out). The block's stat record of the seat (mode.h RESULT_TIME)"""
+
+# --- the game's own best lap (rule set 3, api 0.7.60; the owner, 2026-12-11, of the fast lap's BEST and results: "Why
+# does the time get rounded?": seat.best_lap counts whole steps).
+
+[[seat_read]]
+name = "best_lap_time"
+id = 103
+since = 3
+type = "int"
+doc = """the seat's best lap this race as the game times it, in thousandths of a second (0: no lap yet): the time its own lap list at the top right shows for that lap, the line's crossing taken within the step (the progress record's best lap, +0x1CC: its minutes, seconds and thousandths). The first lap, from GO, counts. Not seat.best_lap (the mode's whole steps)"""
+
+# --- a machine disqualified in the results (rule set 3, api 0.7.60; the owner, 2026-12-11, of the fast lap: "If a player
+# races on fast lap and simply sits there without completing any laps, they get a time of 30 seconds. They should be
+# disqualified.")
+
+[[seat_read]]
+name = "disqualified"
+id = 104
+since = 3
+type = "bool"
+doc = """the mode has disqualified the seat (seat.disqualified): its results row will be the game's DISQUALIFIED. The block's engine page (mode.h DISQUALIFIED)"""
+
 [[race_read]]
 name = "steps"
 id = 0
@@ -1454,7 +1510,7 @@ doc = "the race's machines"
 name = "laps"
 id = 3
 type = "int"
-doc = "the race's laps (0: unlimited)"
+doc = """the race's laps (0: unlimited): the race block's word in a race with no finish line (laps unlimited, a race type of its own), else the game's own R+0x4 (.bss 0x3C34, a byte), which every reader of the laps reads (the finish test in fn_1_850C4, the CPU drivers' final lap in enemy_ctrl.c, FINAL LAP in fn_1_327F8, the lap counter through fn_1_3F114) and race.laps writes. Equal to the race block's until a rule writes race.laps"""
 
 
 [[race_read]]
@@ -1531,6 +1587,13 @@ since = 2
 type = "int"
 doc = "the steps the race has stood in this pause, 0 while it runs: a timed choice reads it (`when race.paused_steps >= 7s`)"
 
+[[race_read]]
+name = "clock_limit"
+id = 16
+since = 3
+type = "int"
+doc = """the race clock's limit in steps from GO (60 a second): clock_limit's value until a rule writes race.clock_limit; the time bonuses the clock earned are on top of it (the block's CLOCK less CLOCK_EARNED, mode.h). 0 in a race with no clock_limit"""
+
 [[action]]
 name = "seat.speed"
 needs_step = true
@@ -1582,7 +1645,7 @@ name = "hand_to_cpu"
 id = 6
 args = ["seat"]
 where = "the stand-in routine: the seat drives on the CPU's inputs (its pad's records skipped, as the rejoin's AI rows are)"
-doc = "the CPU drives the seat from the next step until pads_back"
+doc = "the CPU drives the seat from the next step until pads_back (the records take it at the next run: issued in the run that ends the race, it changes nothing; from api 0.7.60 the end hands the racing seats itself)"
 
 [[action]]
 name = "pads_back"
@@ -1613,8 +1676,12 @@ needs_step = true
 id = 10
 where = """the end clause, after every other queued action of the run: the mode's order into the standing and the results \
 (R+0xE, R+0x2C, P+0x115, CM+0x23C, CM+0x21C, the record's place, time, skulls, max speed and points), held every step \
-after; the block's end word 2 ends the race at this step's boundary (the image's raceend.py)"""
-doc = "the race ends for everyone at this step"
+after; the block's end word 2 ends the race at this step's boundary (the image's raceend.py). From rule set 3 (api 0.7.60) \
+the end hands every seat neither finished nor out to the CPU, as the game's finish does (fn_1_32A40, flag 0x10000): the \
+end clause writes the block's HANDED bit and the seat's record HAND (no run comes after the end to fill the records), \
+so from the step after the end its machine drives on its CPU driver behind the results, on every game and in the replay \
+(the core's END_HANDS_TO_CPU_SINCE); an older package's seats keep their pads"""
+doc = "the race ends for everyone at this step; from api 0.7.60 every machine still racing drives on under the CPU, as after a finish"
 
 [[action]]
 name = "award"
@@ -2100,15 +2167,15 @@ doc = "changes wall_bounce from the next step, held to 10% to 1000%"
 name = "race.spin_attacks"
 id = 53
 args = ["bool"]
-where = "the live word in the mode's block (mode.h COMBAT), which sites_combat.py reads in the step"
-doc = "changes spin_attacks from the next step"
+where = "the live word in the mode's block (mode.h COMBAT), which sites_combat.py reads in the step; from api 0.7.60's words, every seat's own value cleared with it (mode.h SPIN_OWN): every machine follows the race's"
+doc = "changes spin_attacks from the next step, for every machine"
 
 [[action]]
 name = "race.side_attacks"
 id = 54
 args = ["bool"]
-where = "the live word in the mode's block (mode.h COMBAT), which sites_combat.py reads in the step"
-doc = "changes side_attacks from the next step"
+where = "the live word in the mode's block (mode.h COMBAT), which sites_combat.py reads in the step; from api 0.7.60's words, every seat's own value cleared with it (mode.h SIDE_OWN): every machine follows the race's"
+doc = "changes side_attacks from the next step, for every machine"
 
 [[action]]
 name = "race.spin_immunity"
@@ -2716,3 +2783,79 @@ since = 2
 args = ["seat"]
 where = "the block's text records"
 doc = "TEXT is no longer shown"
+
+# --- the race's values as properties (rule set 3, api 0.7.60; the owner's philosophy of 2026-12-09, fzgx-docs
+# agent_docs/modestudy-1/STUDY.md): a value the game reads during a race is a property a rule reads and writes, the
+# machine's where that makes sense (writing the race's writes every machine's), its setup word only its start value.
+
+[[action]]
+name = "race.clock_limit"
+id = 94
+since = 3
+args = ["int"]
+where = """the block's CLOCK (mode.h; the time bonus earned, CLOCK_EARNED, kept on top), which the mode point's After() reads every run for the game's timer R+0xA4 and the end, and the image's timer and beep sites read; held to the race clock + 1 at least, so the clock runs out at the next step at the soonest with time_up first, and to 360,000 (100 min) at most. The compiler refuses it without clock_limit"""
+doc = """the race's clock ends the race at this many steps from GO: the shown clock, its last ten seconds' beeps and the end follow from the next step. Written at or below the time already run, the clock runs out at the next step"""
+
+[[action]]
+name = "race.laps"
+id = 95
+since = 3
+args = ["int"]
+where = """the game's own R+0x4 (.bss 0x3C34, a byte), which the finish test, the CPU drivers, FINAL LAP, the lap counter and the results' copy (R+0x1468 at a player's finish) read themselves; held to 1 .. 99 and to at least the most laps a racing machine (neither finished nor out) has completed + 1, so nobody finishes off the line. A race with no finish line (laps unlimited, the race block's word 0) is another race type: nothing is written. The compiler refuses it beside laps unlimited"""
+doc = """the race's laps from the next step: the line finishes a machine that has completed them; the CPUs, the lap counter and FINAL LAP follow (FINAL LAP is said at the line by the laps of that moment)"""
+
+[[action]]
+name = "seat.side_attacks"
+id = 96
+since = 3
+args = ["seat", "bool"]
+where = """the block's engine page: the seat's bit in SIDE_OWN (it has a value of its own) and in SIDE_OFF (off), which the image's combat_side (fn_1_287E8 0x28908, the machine in hand) reads in the step before the race's word; race.side_attacks clears SIDE_OWN"""
+doc = "the seat may side-attack or not, from the next step, whatever the race's value, until race.side_attacks is written"
+
+[[action]]
+name = "seat.spin_attacks"
+id = 97
+since = 3
+args = ["seat", "bool"]
+where = """the block's engine page: the seat's bit in SPIN_OWN and SPIN_OFF, which the image's combat_spin (fn_1_287E8 0x28840) reads; race.spin_attacks clears SPIN_OWN"""
+doc = "the seat may spin-attack or not, from the next step, whatever the race's value, until race.spin_attacks is written"
+
+# --- a machine's results time and a time on the HUD (rule set 3, api 0.7.60; the community circuit's fast lap contest,
+# 2026-12-09: the results' time column and the HUD's BEST as lap times).
+
+[[action]]
+name = "seat.result_time"
+id = 98
+since = 3
+args = ["seat", "int"]
+where = """the seat's stat record in the block's display page (runner mode.h RESULT_TIME: the thousandths + 1, 0 none), which the end clause (mode.cpp EndClause) writes into the seat's results record (+0x24, the time the game's results list shows, as minutes, seconds and thousandths) in place of the time it would have written: the finish time, the race's clock or the time the seat went out. Held to 0 .. 5,999,999 thousandths (99'59"999); a negative number gives the seat back its own time"""
+doc = """the time the results list shows for the seat, in thousandths of a second (write a read such as seat.best_lap_time as it is), at the race's end, in place of its race time; the places stay the mode's and the standing's. Written at any time before the end; the last value written counts. Held to 0 .. 99'59"999; a negative number gives the seat back its own time"""
+
+[[action]]
+name = "show_time"
+id = 99
+since = 3
+args = ["seat", "int", "int", "font"]
+where = """the block's score records (runner mode_hud.h SCORES, as show_score: the time in thousandths + 1, and the label word with SCORE_TIME set); the window's WINDOW_SCORE_TIME (mode_hud.h) says the number is a time, in thousandths, which the image's race_time_score draws as the race time's call does (fn_1_CBC24: two digits of minutes, the ' picture 0x943E, two of seconds, the " picture 0x943F, three of thousandths, each over its shadow, the race time's places from x 444 to 596 at y 81). The file writes `show_time s, n;`, `show_time s, n, "TEXT";` or `show_time s, n, "TEXT", FONT;` as show_score"""
+doc = """`show_time s, n;`, `show_time s, n, "TEXT";` or `show_time s, n, "TEXT", FONT;`: SCORE as show_score shows it, but the number is a time in thousandths of a second (a read such as seat.best_lap_time as it is) and is drawn as the race time is, minutes, seconds and thousandths (01'03"456), in the race time's own digits and marks at the race time's place, under the label TEXT (or POINTS) as show_score's. Held to 0 .. 99'59"999. `show_score s off` hides it; show_score and show_time write the same part, the last one written is shown. The status board and the lobby's standings get the time in thousandths as the score"""
+
+[[action]]
+name = "seat.disqualified"
+id = 100
+since = 3
+args = ["seat", "bool"]
+where = """the block's engine page: the seat's bit in DISQUALIFIED (mode.h), which only the end clause (mode.cpp EndClause) acts on: the seat's results record's state (+0xE) is the game's 0xFE, the byte the game writes itself for a machine that went out (fn_1_2E928) and the times list draws as DISQUALIFIED in place of a time (fn_1_144F40, fn_1_148950); no time and no seat.result_time are written for it; its row comes after every other seat's, the disqualified among themselves by the mode's places, then the standing. Nothing else acts on it: the machine is not out (the end hands it to the CPU as any racing seat), the race's events and places are as before"""
+doc = """the seat's row in the results is the game's DISQUALIFIED, with no time, after every racer not disqualified (several: by the places the mode gave them, then the race order), when the race ends; nothing changes before the end: the seat races on, is not out and is not stopped. Written at any time before the end; the last value written counts; off takes it back"""
+
+# --- the clock's beeps (rule set 3, api 0.7.60; the owner, 2026-12-11, of the timed race: "I don't like the audio alert
+# that plays when the player gets low on time").
+
+[[setup]]
+name = "clock_beeps"
+id = 78
+since = 3
+args = [{ type = "switch" }]
+where = """off: the window's flag NO_CLOCK_BEEPS (mode_hud.h), for which the countdown's tick under clock_limit is not \
+asked (fn_1_3A330 0x3A448, the image's and the native program's mode_beep: 0xA9092700 at each whole second below ten). \
+On or left out: the tick of before, the package of before. Sound only: nothing a step reads"""
+doc = "off: the race's clock (clock_limit) ends without the game's tick each second of its last ten. On or left out: the game's own"

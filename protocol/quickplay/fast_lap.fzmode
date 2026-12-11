@@ -1,0 +1,91 @@
+// A fast lap contest (the community circuit's, 2026-12-09): a timed session in which the best single lap wins. Everyone
+// drives through everyone else, as in Ghost race, so nobody can block a lap; a wreck puts the machine back on the
+// course (restore on), and the session goes on. The places during the session are by each racer's best lap so far
+// (seat.best_lap_time: the game's own best lap, in thousandths, as its lap list at the top right times it, the first
+// from GO included), racers with no lap yet behind, by the race order; at the clock (clock_limit, api 0.7.60) the places as they stand are the results, and a
+// racer with no lap by then is disqualified (seat.disqualified: the game's DISQUALIFIED row, no time, after every racer with a
+// lap; the race itself as before until the clock). The clock ends without the
+// game's tick each second of its last ten (clock_beeps off). "Boost from the start": boosting on the first lap
+// (boost_start, Quick Play's way); off by default, the game's own.
+//
+// The HUD is F-Zero AX's (as Death Race's): the session's clock at the top where AX's timer is, the position at the
+// bottom left, the six faces on AX's rows. The best lap so far stands where the race time was (SCORE, labelled BEST,
+// from the first lap on): a lap time as the race time is drawn (show_time: 01'03"456); the game's own lap times stay
+// at the top right. The results are the game's times list, headed FAST LAP, in the best laps' order; its time column is
+// each racer's best lap (seat.result_time, api 0.7.60).
+
+mode "Fast lap" {
+  api 0.7.60;
+  badge "FAST LAP";
+  about "A timed session through each other: the best single lap wins.";
+}
+
+param length     "Session length" delay 30s..15min step 30s default 5min;
+param boost_first "Boost from the start" switch default off;
+param cpu_racers "CPU racers"     choice ["Off", "Vote", "Always"] default "Vote";   // Vote: players may vote CPUs in; Always: CPUs take the empty seats with no vote
+param cpu_skill  "CPU level"      choice ["Novice", "Standard", "Expert", "Master"] default "Master";
+param pack         "Stats"                choice ["GX Unleashed", "F-Zero GX+", "stock", "file"] default "GX Unleashed";   // Quick Play: GX Unleashed
+param setting_low  "Machine setting from" number 0..100 default 100;
+param setting_high "Machine setting to"   number 0..100 default 100;   // Quick Play: 100, top speed, fixed
+param mines_back   "Mines respawn"        number 50..5000 step 50 or "Off" default 200;   // milliseconds; Quick Play: 200, `on`
+
+cpus cpu_racers;
+cpu_level cpu_skill;
+boost_start boost_first;
+stats pack;          // Quick Play's pack, mines and machine setting (a word left out is the game's own)
+mine_regen mines_back;
+machine_setting setting_low..setting_high;
+laps unlimited;                // a session: no finish line, the clock ends it
+clock_limit length;            // the session's clock; time_up at its end
+clock_beeps off;               // the clock ends without the game's tick each second of its last ten
+race_waits everyone;           // the session goes on to the clock
+contact off;                   // through each other, as Ghost race: nobody can block a lap
+restore on;                    // a wreck puts the machine back: the session goes on
+results_heading "FAST LAP";
+hud_layout ax;                 // AX's HUD: the clock at the top, the position bottom left, the faces on AX's rows
+live_places;                   // the position and the faces follow the best laps
+progress time_left length;     // the Quick Play page: the session's time left
+
+rule "The others are ghosts" {
+  event race_start;
+  do { for each seat { seat.look = ghost; seat.own_look = normal; } }
+}
+
+rule "Clock and best lap in place of the race time" {
+  event each seat;
+  when race.started;
+  do { show seat, TIMER; hide seat, RACE_TIME; }
+}
+
+rule "Best lap shown" {
+  // a lap time, as the race time is drawn (01'03"456), from the first lap on; the results' time column the same
+  event each seat;
+  while race.started and seat.best_lap_time > 0;
+  do {
+    show_time seat, seat.best_lap_time, "BEST";
+    seat.result_time = seat.best_lap_time;
+  }
+}
+
+rule "Places by best lap" {
+  event every step;
+  while race.started;
+  do {
+    int n = 1;
+    for each seat by seat.best_lap_time == 0, seat.best_lap_time, standing { seat.place = n; n += 1; }
+  }
+}
+
+rule "No lap at the clock: disqualified" {
+  event time_up;
+  do { for each seat where seat.best_lap_time == 0 { seat.disqualified = on; } }
+}
+
+seat int best_lap_ms;          // the board's: the best lap in thousandths
+
+rule "Best lap on the board" {
+  event lap(s);
+  do { s.best_lap_ms = s.best_lap_time; }
+}
+
+board seat best_lap_ms "Best lap (ms)";

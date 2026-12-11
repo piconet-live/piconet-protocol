@@ -1,0 +1,25 @@
+// The race's laps as a property (api 0.7.60): lowered below what a machine has completed (held to its laps + 1),
+// raised, and read.
+mode "Laps" { api 0.7.60; about "A vector of race.laps."; }
+
+param lap_count "Laps" number 0..9 default 5;
+laps lap_count;
+
+global int seen;
+
+rule "Lower" {
+  event every step;
+  when race.started and race.steps >= 10s;
+  do { race.laps = 1; }
+}
+
+rule "Raise" {
+  event every step;
+  when race.started and race.steps >= 20s;
+  do { race.laps += 4; }
+}
+
+rule "Read" {
+  event every step;
+  do { seen = race.laps; }
+}

@@ -266,7 +266,7 @@ public sealed class ModeLimitsTests
         var source = Head + InRule(Times("repeat 2147483647 { ", nested) + "g = 1;" + Times("}", nested));
         var error = Assert.Single(ModeCompiler.Compile(source).Errors);
         Assert.StartsWith("line 4: the mode takes ", error, StringComparison.Ordinal);
-        Assert.Contains("past api 0.6.5's 65536", error, StringComparison.Ordinal);
+        Assert.Contains("past api 0.7.60's 65536", error, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -286,7 +286,7 @@ public sealed class ModeLimitsTests
     public void AFilePastAnyPackageIsRefusedUnread()
     {
         var error = Assert.Single(ModeCompiler.Compile(Times("(", ModeWords.PackageBytes + 1)).Errors);
-        Assert.Equal("line 1: the file is 65537 characters, past api 0.6.5's 65536 bytes for a whole package", error);
+        Assert.Equal("line 1: the file is 65537 characters, past api 0.7.60's 65536 bytes for a whole package", error);
     }
 
     /// <summary>The rest of the way up: a lobby's message, the mode file inside it, is JSON. The reader counts its depth
@@ -318,14 +318,16 @@ public sealed class ModeLimitsTests
     /// <summary>The compiler's limits change no mode: each shipped file to the hash it had before them. A shipped file's
     /// own change writes its new hash here (<c>ModeCompilerTests</c> holds the vectors' bytes).</summary>
     [Theory]
-    [InlineData("competitive", "9d4302d0677cac792451536f22eb3959ba3f92b394a6b22a58acb44d5ee7fecc", 1807)]
-    [InlineData("crown", "d172f7dff22669166795982aab325002154693a57ebf80142093cc0221f49e53", 51805)]   // progress time_left (the Quick Play page, 20 November)
-    [InlineData("death_race", "1d0544ff4d6e3711a54be3f6aff809f3a6bc4566733ddbe96eadce75fab30f0e", 21791)]   // progress time_left (the Quick Play page, 20 November); Drift Highway only (the owner, 6 December), live's
-    [InlineData("ghost_race", "0439958aefa5a5ee465ed95ee2699da65a86aec7a6c37c10c5004ee093b0d6da", 4011)]   // three lives (the owner, 8 November), live's
-    [InlineData("knockout", "5ee6b04f19aac600486c14f0fd1c2307af9a388ad0a3d72989abb72da8e3a484", 45835)]   // progress players_left (the Quick Play page, 20 November)
-    [InlineData("overdrive", "443281e39722f8f396df4d611a2f5bc81c9610f5a56b2e71e336e41321b4a49f", 22068)]   // progress players_left (the Quick Play page, 20 November)
+    [InlineData("competitive", "01ee08f47126b3c2070303ec15db4f8909ce9352f474fd6cc019a95f7b897af8", 1814)]   // side attacks a parameter (the community circuit, 9 December); was 9d4302d0, live's
+    [InlineData("fast_lap", "3a282ba943a74436401904aa6b1e53351f92be7ceb9f34cec27151f8d38abdf5", 3453)]   // the Stats, machine setting and mines parameters, Quick Play's (the owner, 11 December); was 162c621e; the community circuit's fast lap contest (9 December), api 0.7.60; its best lap as the results time and a lap time (show_time); no clock beeps, Boost from the start, clocks from 30 s; the best lap the game's own, in thousandths (seat.best_lap_time) (the owner, 11 December); a racer with no lap at the clock disqualified (seat.disqualified; the owner, 11 December)
+    [InlineData("crown", "1c26cbb82efc74503bea7919a2dcdc65d55f986a6685120144030ff38476694b", 51805)]   // the Stats, machine setting and mines parameters, Quick Play's (the owner, 11 December); was d172f7df; progress time_left (the Quick Play page, 20 November)
+    [InlineData("death_race", "f3b028c9fb139373ef9d615a4afd32d602656f7a6fcddac8955e9b946ae77797", 21791)]   // the Stats, machine setting and mines parameters, Quick Play's (the owner, 11 December); was 1d0544ff; progress time_left (the Quick Play page, 20 November); Drift Highway only (the owner, 6 December), live's
+    [InlineData("ghost_race", "6a73dbf551c01d7a7749665f9d41abb62ed6a183efcd169a79116dbc72892586", 4018)]   // the Stats, machine setting and mines parameters, Quick Play's (the owner, 11 December); was 3ca21e20; side attacks a parameter (the community circuit, 9 December); was 0439958a, live's
+    [InlineData("knockout", "c01b0cb1e8e81107d751a9f7a96c2646065b9f8290951e55f4368cf47fdf12c5", 45835)]   // the Stats, machine setting and mines parameters, Quick Play's (the owner, 11 December); was 5ee6b04f; progress players_left (the Quick Play page, 20 November)
+    [InlineData("overdrive", "02dcc7b7ef0fc2d28c91c5f3115553fafb97a8bfb52e894d8475ba1463c16233", 22068)]   // the Stats, machine setting and mines parameters, Quick Play's (the owner, 11 December); was 443281e3; progress players_left (the Quick Play page, 20 November)
     [InlineData("practice", "78f3aa18d83f9554daaa8ba1aba30c6a9b907ba3ee28becf817d7261222049a3", 339)]
     [InlineData("time_trial", "501ee749f21e46dd3e72fb871dfcb07c3812ae13020e046b3bb3de7b4582ef92", 0)]
+    [InlineData("timed_race", "018b470af0d8226eb87b17a8f306302fc6a79bc1e24a856b87c9dbfdf68afd0f", 7563)]   // the Stats, machine setting and mines parameters, Quick Play's (the owner, 11 December); was 2529d280; the community circuit's timed race (9 December), api 0.7.60; no clock beeps, Boost from the start, clocks from 30 s (the owner, 11 December); stops at the clock only, "At the clock" gone (the owner, 11 December)
     public void AShippedModeKeepsItsHash(string name, string hash, long budget)
     {
         var result = OnSmallStack(File.ReadAllText(RepositoryFolder.Protocol("protocol", "quickplay", name + ".fzmode")));

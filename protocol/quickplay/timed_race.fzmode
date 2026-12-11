@@ -1,0 +1,115 @@
+// A timed race (the community circuit's, 2026-12-09): no lap count. A clock of 30 seconds to 7 minutes runs from GO, and
+// when it ends the places go by the distance each racer has covered (seat.distance: laps and the metres into this one,
+// the game's own race order). Three lives, as Quick Play's.
+//
+// The clock is the race's own (clock_limit; api 0.7.60): the game's TIMER without its last ten seconds' beeps
+// (clock_beeps off), and at its end the event time_up, in the step the race ends, in which the mode gives the final
+// places: the race stops at the clock, the places by the metres each racer has made (no lap to finish: by distance,
+// two racers close together would only tie). After the end the CPU drives every machine still racing, as after a
+// finish (rule set 3).
+// "Boost from the start": boosting on the first lap (boost_start, Quick Play's way); off by default, the game's own.
+//
+// The HUD is F-Zero AX's (as Death Race's): the clock at the top where AX's timer is, the position at the bottom left,
+// the six faces on AX's rows; the lives counter at the bottom centre (hud_move SPARE). The lap count and the race time
+// are hidden; the metres made stand in DISTANCE, without its REST label (the metres made, not the metres left). The
+// position and the faces follow the places by distance during the race (live_places). The results are the points page,
+// titled DISTANCE: the whole kilometres each racer made.
+
+mode "Timed race" {
+  api 0.7.60;
+  badge "TIMED";
+  about "No lap count. The clock runs; when it ends, the furthest racer wins. Three lives.";
+}
+
+param length     "Race length"  delay 30s..7min step 30s default 3min;
+param boost_first "Boost from the start" switch default off;
+param side       "Side attacks" choice ["On", "Off"] default "On";   // On: the game's own
+param lives      "Lives"        number 1..9 default 3;   // 1: the game's own rule, one wreck and out
+param cpu_racers "CPU racers"   choice ["Off", "Vote", "Always"] default "Vote";   // Vote: players may vote CPUs in; Always: CPUs take the empty seats with no vote
+param cpu_skill  "CPU level"    choice ["Novice", "Standard", "Expert", "Master"] default "Master";
+param pack         "Stats"                choice ["GX Unleashed", "F-Zero GX+", "stock", "file"] default "GX Unleashed";   // Quick Play: GX Unleashed
+param setting_low  "Machine setting from" number 0..100 default 100;
+param setting_high "Machine setting to"   number 0..100 default 100;   // Quick Play: 100, top speed, fixed
+param mines_back   "Mines respawn"        number 50..5000 step 50 or "Off" default 200;   // milliseconds; Quick Play: 200, `on`
+
+cpus cpu_racers;
+cpu_level cpu_skill;
+boost_start boost_first;
+stats pack;          // Quick Play's pack, mines and machine setting (a word left out is the game's own)
+mine_regen mines_back;
+machine_setting setting_low..setting_high;
+laps unlimited;                // no lap count: the clock ends the race
+clock_limit length;            // race.clock_limit's start; time_up at its end
+clock_beeps off;               // the clock ends without the game's tick each second of its last ten
+race_waits everyone;           // the race goes on until the clock, or until every racer is out
+lives lives;                   // every wreck costs one; the last is final
+results_title "DISTANCE";      // the points page: the whole kilometres made, ties in the places' order
+results points;
+results_times off;             // every racer's time is the clock's: no page of race times
+hud_layout ax;                 // AX's HUD: the clock at the top, the position bottom left, the faces on AX's rows
+live_places;                   // the position and the faces follow the places by distance
+distance_label off;            // DISTANCE shows the metres made, not the metres left
+progress time_left length;     // the Quick Play page: the clock's time left
+
+seat int done;                 // 1: the seat's metres are final (out, or at the clock)
+seat real made;                // the metres the seat has made: live while it races, kept once done
+
+sub award_made(seat s) {
+  award s, max(0, floor(s.made / 1000.0));
+  s.done = 1;
+}
+
+rule "Side attacks" {
+  // Off: no machine side-attacks, CPUs included (the race's value from the first picture on); On writes nothing
+  event game_start;
+  when side == 1;
+  do { race.side_attacks = off; }
+}
+
+rule "The lives counter clear of the position" {
+  event game_start;
+  do { for each seat { hud_move seat, SPARE, 320, 444, 0; } }   // bottom centre (its own place is under AX's position)
+}
+
+rule "Clock and metres in place of the laps" {
+  event each seat;
+  when race.started;
+  do { show seat, TIMER; hide seat, LAPS; hide seat, RACE_TIME; hide seat, LAP_TIMES; show seat, DISTANCE; }
+}
+
+rule "Metres made" {
+  event each seat;
+  while race.started and seat.done == 0;
+  do {
+    seat.made = seat.distance;
+    show_distance seat, max(0.0, seat.made);   // (six digits with the label off: it stops at 999,999 m)
+  }
+}
+
+rule "Places by distance" {
+  // the metres made, a seat out by what it had; ties by the race order
+  event every step;
+  while race.started;
+  do {
+    int n = 1;
+    for each seat by seat.made desc, standing { seat.place = n; n += 1; }
+  }
+}
+
+rule "Out" {
+  event out(s);
+  when s.done == 0;
+  do { s.made = s.distance; call award_made(s); }
+}
+
+rule "The clock" {
+  event time_up;
+  do {
+    // the race stops: every racer's metres as they stand
+    for each seat where seat.done == 0 { seat.made = seat.distance; call award_made(seat); }
+    int n = 1;
+    for each seat by seat.made desc, standing { seat.place = n; n += 1; }
+  }
+}
+
+board seat made "Metres";

@@ -91,6 +91,21 @@ static int CompactRefusals(string temp)
             Console.Error.WriteLine($"replay vectors: a compact file of a version {race} recording reads as {p.RaceVersion} (whole: {p.Whole})");
         }
     }
+    // a seat past MaxSeats (the mask's bit 30 or 31): not whole (the game's reader refuses it)
+    foreach (var bit in new[] { 30, 31 })
+    {
+        var seats = (byte[])bytes.Clone();
+        var frames = 16 + length + 8;   // the frames' part's body: the mask, the seat
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(seats.AsSpan(frames),
+            System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(seats.AsSpan(frames)) | (1u << bit));
+        var path = Path.Combine(temp, $"seat{bit}.fzrp");
+        File.WriteAllBytes(path, seats);
+        if (ReplayParts.Read(path) is not { Marked: true, Compact: true, Whole: false })
+        {
+            failures++;
+            Console.Error.WriteLine($"replay vectors: a compact file naming seat {bit} is whole");
+        }
+    }
     var cut = Path.Combine(temp, "cut.fzrp");
     File.WriteAllBytes(cut, bytes[..(bytes.Length / 2)]);
     if (ReplayParts.Read(cut) is not { Marked: true, Whole: false })

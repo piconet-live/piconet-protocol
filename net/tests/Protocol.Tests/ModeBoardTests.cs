@@ -143,7 +143,7 @@ public sealed class ModeBoardTests
         Assert.False(ModeTerms.Of(ghosts.Mode!).Solo);
         Assert.Contains(ghosts.Mode!.Setups, s => s.Id == ModeSetup.StartGap && s.Arguments[0] == new ModeSetupValue(false, 0));
         Assert.Equal(6, ModeTerms.Of(ghosts.Mode!).Laps(1));   // Quick Play's laps by course: Twist Road 6
-        Assert.Equal(7, ModeTerms.Of(ghosts.Mode!, [7]).Laps(1));
+        Assert.Equal(7, ModeTerms.Of(ghosts.Mode!, [7, .. ghosts.Mode!.Params.Skip(1).Select(p => p.Default)]).Laps(1));   // (the other parameters on their defaults)
         var death = ModeCompiler.Compile(File.ReadAllText(Path.Combine(folder, "death_race.fzmode")));
         Assert.True(death.Succeeded, string.Join(" ", death.Errors));
         Assert.Equal(["Points", "KOs", "Lives"], death.Mode!.Board.Select(l => l.Label));
@@ -152,9 +152,9 @@ public sealed class ModeBoardTests
         var overdrive = ModeCompiler.Compile(File.ReadAllText(Path.Combine(folder, "overdrive.fzmode")));
         Assert.True(overdrive.Succeeded, string.Join(" ", overdrive.Errors));
         Assert.Empty(overdrive.Warnings);
-        Assert.Equal(["rise", "brake_cost", "surge", "cpu_racers", "cpu_skill"], overdrive.Mode!.Params.Select(p => p.Name));
+        Assert.Equal(["rise", "brake_cost", "surge", "cpu_racers", "cpu_skill", "pack", "setting_low", "setting_high", "mines_back"], overdrive.Mode!.Params.Select(p => p.Name));
         Assert.Equal((5, 150, 120), (overdrive.Mode!.Params[0].Least, overdrive.Mode!.Params[0].Most, overdrive.Mode!.Params[0].Default));   // Twilight's pace
-        Assert.Equal(["CPU level Master", "Mines respawn 200 ms", "Rolling start at 1000 km/h", "Waits for every racer", "Stats", "Machine setting 100"],
+        Assert.Equal(["CPU level Master", "Rolling start at 1000 km/h", "Waits for every racer", "Stats", "Mines respawn 200 ms", "Machine setting 100"],
             ModeRuleLines.Of(overdrive.Mode!));   // the drive is the mode's own rules, not a word of the race
         Assert.Contains(overdrive.Mode!.Setups, s => s.Id == ModeSetup.ResultsTitle);     // scored by distance: the points page
         Assert.Contains(overdrive.Mode!.Setups, s => s.Id == ModeSetup.ResultsPoints);

@@ -1608,6 +1608,7 @@ struct RaceSnapshot
   std::vector<RacerLive> racers;
   std::optional<std::string> scoreKind;
   std::optional<std::string> scoreLabel;
+  std::optional<std::int32_t> laps;
 
   // one bit a member, of wire_absent (a member that is no "?" read as null or left out: C# holds null; it
   // is then not written) and of wire_holes (a list that held null items, dropped)
@@ -1618,6 +1619,7 @@ struct RaceSnapshot
     static constexpr std::uint32_t racers = 1u << 2;
     static constexpr std::uint32_t scoreKind = 1u << 3;
     static constexpr std::uint32_t scoreLabel = 1u << 4;
+    static constexpr std::uint32_t laps = 1u << 5;
   };
   static constexpr std::uint32_t kAbsentAtStart = Bit::racers;
   std::uint32_t wire_absent = 0;
@@ -1630,7 +1632,7 @@ inline bool Get(const json_wire::Value& x, RaceSnapshot& out, std::size_t from =
     return false;
   out = RaceSnapshot{};
   out.wire_absent = RaceSnapshot::kAbsentAtStart;
-  static constexpr std::string_view kNames[] = {"frame", "localSeat", "racers", "scoreKind", "scoreLabel"};
+  static constexpr std::string_view kNames[] = {"frame", "localSeat", "racers", "scoreKind", "scoreLabel", "laps"};
   for (std::size_t i = from; i < x.members.size(); ++i)
   {
     const json_wire::Value& v = x.members[i].second;
@@ -1654,6 +1656,10 @@ inline bool Get(const json_wire::Value& x, RaceSnapshot& out, std::size_t from =
       break;
     case 4:
       if (!Get(v, out.scoreLabel))
+        return false;
+      break;
+    case 5:
+      if (!Get(v, out.laps))
         return false;
       break;
     default:
@@ -1690,6 +1696,11 @@ inline void Put(json_wire::Out& o, const RaceSnapshot& v, std::string_view type 
   {
     json_wire::Key(o, first, "scoreLabel");
     Put(o, *v.scoreLabel);
+  }
+  if (v.laps)
+  {
+    json_wire::Key(o, first, "laps");
+    Put(o, *v.laps);
   }
   o.text += '}';
 }

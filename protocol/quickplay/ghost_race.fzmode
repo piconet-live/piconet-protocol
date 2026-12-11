@@ -15,11 +15,16 @@ param lap_count "Laps" number 1..99 or "By course" default "By course";   // a n
 param map_dots "Ghosts on the map" choice ["Show", "Hide"] default "Show";   // Time Attack marks its ghosts on the map
 param gap_kind "Gap" choice ["Live", "At lap lines", "Both", "None"] default "Live";
 param lives    "Lives" number 1..9 default 3;   // 1: the game's own rule, one wreck and out
+param side     "Side attacks" choice ["On", "Off"] default "On";   // On: the game's own
+param pack         "Stats"                choice ["GX Unleashed", "F-Zero GX+", "stock", "file"] default "GX Unleashed";   // Quick Play: GX Unleashed
+param setting_low  "Machine setting from" number 0..100 default 100;
+param setting_high "Machine setting to"   number 0..100 default 100;   // Quick Play: 100, top speed, fixed
+param mines_back   "Mines respawn"        number 50..5000 step 50 or "Off" default 200;   // milliseconds; Quick Play: 200, `on`
 
 cpus on;          // players may vote CPUs in
-stats "GX Unleashed";   // Quick Play's pack, mines and machine setting (a word left out is the game's own)
-mine_regen on;
-machine_setting 100;
+stats pack;   // Quick Play's pack, mines and machine setting (a word left out is the game's own)
+mine_regen mines_back;
+machine_setting setting_low..setting_high;
 start_gap 0;      // everyone on slot 0's spot
 contact off;
 lives lives;      // every wreck (the energy, a fall, a breakdown) costs one, as in Quick Play; the last is final
@@ -60,6 +65,13 @@ rule "The others are ghosts" {
       seat.look = ghost;
     }
   }
+}
+
+rule "Side attacks" {
+  // Off: no machine side-attacks, CPUs included (the race's value from the first picture on); On writes nothing
+  event game_start;
+  when side == 1;
+  do { race.side_attacks = off; }
 }
 
 rule "Whoever finishes is gone" {

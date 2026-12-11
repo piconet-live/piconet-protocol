@@ -168,6 +168,8 @@ public enum ModeEvent : byte
     WrongWay = 20,
     /// <summary><c>game_start</c></summary>
     GameStart = 21,
+    /// <summary><c>time_up</c></summary>
+    TimeUp = 22,
 }
 
 /// <summary>A setup word (protocol/modes.toml).</summary>
@@ -315,6 +317,8 @@ public enum ModeSetup : byte
     ProgressPlayersLeft = 76,
     /// <summary><c>progress score_leader</c></summary>
     ProgressScoreLeader = 77,
+    /// <summary><c>clock_beeps</c></summary>
+    ClockBeeps = 78,
 }
 
 /// <summary>A read of a seat (protocol/modes.toml).</summary>
@@ -520,6 +524,16 @@ public enum ModeSeatRead : byte
     PadBrake = 98,
     /// <summary><c>pad.boost</c></summary>
     PadBoost = 99,
+    /// <summary><c>side_attacks</c></summary>
+    SideAttacks = 100,
+    /// <summary><c>spin_attacks</c></summary>
+    SpinAttacks = 101,
+    /// <summary><c>result_time</c></summary>
+    ResultTime = 102,
+    /// <summary><c>best_lap_time</c></summary>
+    BestLapTime = 103,
+    /// <summary><c>disqualified</c></summary>
+    Disqualified = 104,
 }
 
 /// <summary>A read of the race (protocol/modes.toml).</summary>
@@ -557,6 +571,8 @@ public enum ModeRaceRead : byte
     Paused = 14,
     /// <summary><c>paused_steps</c></summary>
     PausedSteps = 15,
+    /// <summary><c>clock_limit</c></summary>
+    ClockLimit = 16,
 }
 
 /// <summary>An action (protocol/modes.toml).</summary>
@@ -738,19 +754,33 @@ public enum ModeAction : byte
     ShowText = 92,
     /// <summary><c>show_text off</c></summary>
     ShowTextOff = 93,
+    /// <summary><c>race.clock_limit</c></summary>
+    RaceClockLimit = 94,
+    /// <summary><c>race.laps</c></summary>
+    RaceLaps = 95,
+    /// <summary><c>seat.side_attacks</c></summary>
+    SeatSideAttacks = 96,
+    /// <summary><c>seat.spin_attacks</c></summary>
+    SeatSpinAttacks = 97,
+    /// <summary><c>seat.result_time</c></summary>
+    SeatResultTime = 98,
+    /// <summary><c>show_time</c></summary>
+    ShowTime = 99,
+    /// <summary><c>seat.disqualified</c></summary>
+    SeatDisqualified = 100,
 }
 
 /// <summary>The vocabulary of one api, by the names a mode file writes (protocol/modes.toml).</summary>
 public static partial class ModeWords
 {
     /// <summary>The newest rule set this build compiles and runs: what a package carries as its api.</summary>
-    public const int Api = 2;
-    /// <summary>The newest game version this build knows: a mode file names one (<c>api 0.6.5;</c>).</summary>
-    public const string ApiVersion = "0.6.5";
+    public const int Api = 3;
+    /// <summary>The newest game version this build knows: a mode file names one (<c>api 0.7.60;</c>).</summary>
+    public const string ApiVersion = "0.7.60";
     /// <summary>The rule sets, oldest first: its number and the game version it arrived in. A version between two
     /// has the earlier one's.</summary>
     public static readonly IReadOnlyList<(int Number, string Version)> RuleSets =
-        [(1, "0.6.0"), (2, "0.6.5")];
+        [(1, "0.6.0"), (2, "0.6.5"), (3, "0.7.60")];
     /// <summary>The api's limit <c>budget</c>.</summary>
     public const int Budget = 65536;
     /// <summary>The api's limit <c>queue</c>.</summary>
@@ -900,6 +930,7 @@ public static partial class ModeWords
         ("boost_end", ModeEvent.BoostEnd, false, true, null),
         ("wrong_way", ModeEvent.WrongWay, false, true, null),
         ("game_start", ModeEvent.GameStart, false, false, null),
+        ("time_up", ModeEvent.TimeUp, false, false, null),
     ];
 
     /// <summary>The setup words: name, id, arguments (name, type, least, most, default, what on is, what always is); Lobby: the coordinator's alone, not in the package; Form: how the file writes it (range, text, list; empty: its arguments).</summary>
@@ -976,6 +1007,7 @@ public static partial class ModeWords
         ("progress time_left", ModeSetup.ProgressTimeLeft, [new ModeArgument("", ModeType.Int, 60, 360000, null)], true, ""),
         ("progress players_left", ModeSetup.ProgressPlayersLeft, [], true, ""),
         ("progress score_leader", ModeSetup.ProgressScoreLeader, [], true, ""),
+        ("clock_beeps", ModeSetup.ClockBeeps, [new ModeArgument("", ModeType.Bool, 0, 1, null)], false, ""),
     ];
 
     /// <summary>The reads of a seat (<c>seat.NAME</c>): name, id, type.</summary>
@@ -1081,6 +1113,11 @@ public static partial class ModeWords
         ("pad.accel", ModeSeatRead.PadAccel, ModeType.Real),
         ("pad.brake", ModeSeatRead.PadBrake, ModeType.Real),
         ("pad.boost", ModeSeatRead.PadBoost, ModeType.Bool),
+        ("side_attacks", ModeSeatRead.SideAttacks, ModeType.Bool),
+        ("spin_attacks", ModeSeatRead.SpinAttacks, ModeType.Bool),
+        ("result_time", ModeSeatRead.ResultTime, ModeType.Int),
+        ("best_lap_time", ModeSeatRead.BestLapTime, ModeType.Int),
+        ("disqualified", ModeSeatRead.Disqualified, ModeType.Bool),
     ];
 
     /// <summary>The reads of the race (<c>race.NAME</c>): name, id, type.</summary>
@@ -1102,6 +1139,7 @@ public static partial class ModeWords
         ("human_finished", ModeRaceRead.HumanFinished, ModeType.Int),
         ("paused", ModeRaceRead.Paused, ModeType.Bool),
         ("paused_steps", ModeRaceRead.PausedSteps, ModeType.Int),
+        ("clock_limit", ModeRaceRead.ClockLimit, ModeType.Int),
     ];
 
     /// <summary>The actions: name, id, the types of their arguments in order.</summary>
@@ -1195,6 +1233,13 @@ public static partial class ModeWords
         ("show_score off", ModeAction.ShowScoreOff, [ModeType.Seat]),
         ("show_text", ModeAction.ShowText, [ModeType.Seat, ModeType.Int, ModeType.Int]),
         ("show_text off", ModeAction.ShowTextOff, [ModeType.Seat]),
+        ("race.clock_limit", ModeAction.RaceClockLimit, [ModeType.Int]),
+        ("race.laps", ModeAction.RaceLaps, [ModeType.Int]),
+        ("seat.side_attacks", ModeAction.SeatSideAttacks, [ModeType.Seat, ModeType.Bool]),
+        ("seat.spin_attacks", ModeAction.SeatSpinAttacks, [ModeType.Seat, ModeType.Bool]),
+        ("seat.result_time", ModeAction.SeatResultTime, [ModeType.Seat, ModeType.Int]),
+        ("show_time", ModeAction.ShowTime, [ModeType.Seat, ModeType.Int, ModeType.Int, ModeType.Int]),
+        ("seat.disqualified", ModeAction.SeatDisqualified, [ModeType.Seat, ModeType.Bool]),
     ];
 
     /// <summary>The actions that need a running step, which game_start refuses.</summary>
@@ -1239,6 +1284,7 @@ public static partial class ModeWords
             [(ModeAction.HudMoveOff, 1)] = "part",
             [(ModeAction.ShowScore, 3)] = "font",
             [(ModeAction.ShowText, 2)] = "font",
+            [(ModeAction.ShowTime, 3)] = "font",
         };
 
     /// <summary>The actions written with a word between their first two arguments in place of a comma.</summary>
@@ -1258,6 +1304,7 @@ public static partial class ModeWords
     public static readonly IReadOnlyDictionary<ModeEvent, int> EventsSince =
         new Dictionary<ModeEvent, int>
         {
+            [ModeEvent.TimeUp] = 3,
         };
 
     /// <summary>The setup words that arrived after rule set 1, and the rule set each arrived in.</summary>
@@ -1284,6 +1331,7 @@ public static partial class ModeWords
             [ModeSetup.ProgressTimeLeft] = 2,
             [ModeSetup.ProgressPlayersLeft] = 2,
             [ModeSetup.ProgressScoreLeader] = 2,
+            [ModeSetup.ClockBeeps] = 3,
         };
 
     /// <summary>The reads of a seat that arrived after rule set 1, and the rule set each arrived in.</summary>
@@ -1296,6 +1344,11 @@ public static partial class ModeWords
             [ModeSeatRead.PadAccel] = 2,
             [ModeSeatRead.PadBrake] = 2,
             [ModeSeatRead.PadBoost] = 2,
+            [ModeSeatRead.SideAttacks] = 3,
+            [ModeSeatRead.SpinAttacks] = 3,
+            [ModeSeatRead.ResultTime] = 3,
+            [ModeSeatRead.BestLapTime] = 3,
+            [ModeSeatRead.Disqualified] = 3,
         };
 
     /// <summary>The reads of the race that arrived after rule set 1, and the rule set each arrived in.</summary>
@@ -1304,6 +1357,7 @@ public static partial class ModeWords
         {
             [ModeRaceRead.Paused] = 2,
             [ModeRaceRead.PausedSteps] = 2,
+            [ModeRaceRead.ClockLimit] = 3,
         };
 
     /// <summary>The actions that arrived after rule set 1, and the rule set each arrived in.</summary>
@@ -1324,6 +1378,13 @@ public static partial class ModeWords
             [ModeAction.ShowScoreOff] = 2,
             [ModeAction.ShowText] = 2,
             [ModeAction.ShowTextOff] = 2,
+            [ModeAction.RaceClockLimit] = 3,
+            [ModeAction.RaceLaps] = 3,
+            [ModeAction.SeatSideAttacks] = 3,
+            [ModeAction.SeatSpinAttacks] = 3,
+            [ModeAction.SeatResultTime] = 3,
+            [ModeAction.ShowTime] = 3,
+            [ModeAction.SeatDisqualified] = 3,
         };
 
     /// <summary>The values a setup word's argument took after the word itself arrived: (word, argument, value) to

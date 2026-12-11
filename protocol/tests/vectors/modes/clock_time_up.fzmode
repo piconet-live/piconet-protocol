@@ -1,0 +1,39 @@
+// The race's clock as a property (api 0.7.60): shortened, lengthened, read, and its moment before the end (time_up),
+// in which the mode places and once moves the clock on (overtime).
+mode "Clock" { api 0.7.60; about "A vector of the clock's words."; }
+
+laps unlimited;
+clock_limit 2min;
+
+global int seen;
+global int ups;
+
+rule "Shorten" {
+  event every step;
+  when race.started and race.steps >= 10s;
+  do { race.clock_limit = 1min; }
+}
+
+rule "Lengthen" {
+  event every step;
+  when race.started and race.steps >= 20s;
+  do { race.clock_limit += 30s; }
+}
+
+rule "Read" {
+  event every step;
+  while race.started;
+  do { seen = race.clock_limit; }
+}
+
+rule "Time up" {
+  event time_up;
+  do {
+    ups += 1;
+    if (ups == 1) {
+      race.clock_limit = 0;   // held to the next step: the race goes on one step, and time_up comes again
+    }
+    int n = 1;
+    for each seat by seat.index desc { seat.place = n; n += 1; }
+  }
+}

@@ -18,9 +18,13 @@ namespace Online.Protocol;
 /// distance). Null: no score; the standings show times and laps. A game from before 0.6.5 sends none.</param>
 /// <param name="ScoreLabel">The label the game's HUD gives the points (POINTS unless the mode names its own); null with no
 /// points.</param>
+/// <param name="Laps">The race's laps now, as the game's finish line counts them: the match's laps until the race's mode
+/// changes them (race.laps, api 0.7.60), so the Quick Play page's "lap of N" follows. Null: a game from before 0.7.60,
+/// or a race with no finish line (the match's laps hold).</param>
 public sealed record RaceSnapshot(int Frame, int LocalSeat, IReadOnlyList<RacerLive> Racers,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ScoreKind = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ScoreLabel = null)
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ScoreLabel = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int? Laps = null)
 {
     /// <summary>Scores are points (whole numbers, the HUD's SCORE).</summary>
     public const string Points = "points";
@@ -34,7 +38,10 @@ public sealed record RaceSnapshot(int Frame, int LocalSeat, IReadOnlyList<RacerL
     /// <summary>Every number is one a game can send (<see cref="RacerLive.InRange"/>): what the coordinator takes
     /// from a launcher. A number written too large for its type is read as infinity, which cannot be written again.</summary>
     public bool InRange() => Frame >= 0 && LocalSeat is >= 0 and < RacerLive.Seats && Racers.All(r => r.InRange()) &&
-        ScoreKind is null or Points or Metres && (ScoreLabel is null || ScoreLabel.Length <= MaxLabel);
+        ScoreKind is null or Points or Metres && (ScoreLabel is null || ScoreLabel.Length <= MaxLabel) && Laps is null or (>= 1 and <= MaxLaps);
+
+    /// <summary>The most laps a race has (the game's own top, race.laps's).</summary>
+    public const int MaxLaps = 99;
 
     /// <summary>Whether the racers' scores are shown: a kind, and a racer with a score.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

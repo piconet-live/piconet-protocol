@@ -396,7 +396,8 @@ public sealed class ReplayParts
         }
         RaceVersion = race != ReplayFormat.CompactVersion && ReplayFormat.Plays(race) ? race : 0;   // a recording's version (9 too)
         compactSteps = steps;
-        compactWhole = at == end && Seats != 0 && steps > 0 && steps <= ReplayFormat.MaxSteps && RaceVersion != 0;
+        compactWhole = at == end && Seats != 0 && (Mask >> ReplayFormat.MaxSeats) == 0 && steps > 0 && steps <= ReplayFormat.MaxSteps &&
+                       RaceVersion != 0;   // (no seat past MaxSeats: the game's ReadCompact refuses one)
     }
 
     /// <summary>The part at <paramref name="at"/> when it has this mark and ends by <paramref name="end"/>: its

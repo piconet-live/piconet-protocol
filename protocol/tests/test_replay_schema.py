@@ -134,6 +134,12 @@ class ReplaySchema(unittest.TestCase):
         older[7] = 10
         with self.assertRaises(ValueError):
             replay_file.expand(bytes(older))
+        for bit in (30, 31):   # a seat past MAX_SEATS: refused
+            seats = bytearray(compact)
+            frames = 8 + 8 + struct.unpack_from(">I", compact, 12)[0] + 8
+            struct.pack_into(">I", seats, frames, struct.unpack_from(">I", seats, frames)[0] | 1 << bit)
+            with self.assertRaises(ValueError):
+                replay_file.expand(bytes(seats))
         mode = bytearray(compact)   # a version 9 recording's compact file (a game mode's race) plays
         mode[7] = 9
         self.assertEqual(replay_file.parse(replay_file.expand(bytes(mode))).version, 9)
