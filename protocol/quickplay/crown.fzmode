@@ -43,9 +43,10 @@ param immune      "Safe after taking it" delay 1s..8s step 1s default 4s;
 param boost       "Speed after taking it (%)" number 0..60 step 5 default 25;
 param slower      "Holder slower by (%)" number 0..80 step 5 default 60;
 param keep_moving "Holder must keep moving (km/h)" number 0..1000 step 50 default 400;
+param pack         "Stats"                choice ["GX Unleashed", "F-Zero GX+", "stock", "file"] default "GX Unleashed";   // Quick Play: GX Unleashed
 
 cpus on;
-stats "GX Unleashed";          // Quick Play's pack, mines and machine setting (a word left out is the game's own)
+stats pack;          // Quick Play's pack, mines and machine setting (a word left out is the game's own)
 mine_regen on;
 machine_setting 100;
 laps unlimited;

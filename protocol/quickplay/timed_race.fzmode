@@ -27,11 +27,12 @@ param side       "Side attacks" choice ["On", "Off"] default "On";   // On: the 
 param lives      "Lives"        number 1..9 default 3;   // 1: the game's own rule, one wreck and out
 param cpu_racers "CPU racers"   choice ["Off", "Vote", "Always"] default "Vote";   // Vote: players may vote CPUs in; Always: CPUs take the empty seats with no vote
 param cpu_skill  "CPU level"    choice ["Novice", "Standard", "Expert", "Master"] default "Master";
+param pack         "Stats"                choice ["GX Unleashed", "F-Zero GX+", "stock", "file"] default "GX Unleashed";   // Quick Play: GX Unleashed
 
 cpus cpu_racers;
 cpu_level cpu_skill;
 boost_start boost_first;
-stats "GX Unleashed";          // Quick Play's pack, mines and machine setting (a word left out is the game's own)
+stats pack;          // Quick Play's pack, mines and machine setting (a word left out is the game's own)
 mine_regen on;
 machine_setting 100;
 laps unlimited;                // no lap count: the clock ends the race

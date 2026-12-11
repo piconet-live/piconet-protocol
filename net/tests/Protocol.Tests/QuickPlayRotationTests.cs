@@ -814,6 +814,31 @@ public sealed class QuickPlayRotationTests : IDisposable
         Assert.All(modes.Skip(6), m => Assert.Equal(3, m.Package.Api));   // the circuit's: the race's values as properties
     }
 
+    /// <summary>Every official lobby mode's stat pack is its parameter, never locked (the owner, 2026-12-11: "All the
+    /// stats should be parameters of course and not locked. Quick Play should just set the setting in the parameter for
+    /// it to be GX Unleashed"): Stats, a choice of Quick Play's own four, GX Unleashed unless changed, the parameter that
+    /// states the pack; on the defaults each races Quick Play's pack, machine setting and mines.</summary>
+    [Fact]
+    public void EveryLobbyModeHasQuickPlaysStatsParameter()
+    {
+        var rotation = Official();
+        var quickPlays = rotation.Normal.Package.Params.Single(p => p.Label == "Stats");
+        Assert.Equal(["GX Unleashed", "F-Zero GX+", "stock", "file"], quickPlays.Choices);
+        Assert.Equal(8, rotation.LobbyModes.Count);
+        foreach (var m in rotation.LobbyModes)
+        {
+            var at = m.Package.Params.Select((p, i) => (p, i)).Single(x => x.p.Label == "Stats");
+            Assert.Equal((ModeParamKind.Choice, "pack"), (at.p.Kind, at.p.Name));
+            Assert.Equal(quickPlays.Choices, at.p.Choices);
+            Assert.Equal("GX Unleashed", at.p.Choices[at.p.Default]);
+            Assert.Equal(at.i, m.Terms.PackParam);
+            Assert.Equal(at.i, m.Named().PackParam);
+            Assert.Equal(("GX Unleashed", false), (m.Terms.Pack, m.Terms.PackFromFile));
+            var rules = m.Terms.Rules();
+            Assert.Equal((200, 100, 100), (rules["mine-regen"], rules["machine-setting"], rules[LobbyRules.SettingHighKey]));
+        }
+    }
+
     /// <summary>Quick Play's normal mode declares what a host may change, and on its defaults it is Quick Play's race of
     /// before: the laps by course, CPU level Master, no boost on the first lap, mines back in 200 ms, 90 s to finish, top
     /// speed fixed, GX Unleashed; and three lives, every wreck one. A host's values change it: a number of laps on every
