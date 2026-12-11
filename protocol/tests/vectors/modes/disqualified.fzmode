@@ -1,0 +1,52 @@
+// A machine disqualified in the results (api 0.7.60), as fast_lap.fzmode does it: the places by the best lap, each
+// racer's best lap its results time, and at the clock every seat with no lap (seat.best_lap_time 0) disqualified
+// (seat.disqualified). Before that every seat is disqualified at the first second and taken back (off) at the
+// second; the read back counts the seats disqualified.
+mode "Disqualified" { api 0.7.60; about "A vector of seat.disqualified."; }
+
+clock_limit 10s;
+laps unlimited;
+race_waits everyone;
+
+global int marked;   // the seats disqualified as read
+
+rule "Every seat for a second" {
+  event every step;
+  when race.steps >= 1s;
+  do { for each seat { seat.disqualified = on; } }
+}
+
+rule "Taken back" {
+  event every step;
+  when race.steps >= 2s;
+  do { for each seat { seat.disqualified = off; } }
+}
+
+rule "Read back" {
+  event every step;
+  do {
+    int n = 0;
+    for each seat where seat.disqualified { n += 1; }
+    marked = n;
+  }
+}
+
+rule "Best lap as the results time" {
+  event each seat;
+  while race.started and seat.best_lap_time > 0;
+  do { seat.result_time = seat.best_lap_time; }
+}
+
+rule "Places by best lap" {
+  event every step;
+  while race.started;
+  do {
+    int n = 1;
+    for each seat by seat.best_lap_time == 0, seat.best_lap_time, standing { seat.place = n; n += 1; }
+  }
+}
+
+rule "No lap at the clock: disqualified" {
+  event time_up;
+  do { for each seat where seat.best_lap_time == 0 { seat.disqualified = on; } }
+}

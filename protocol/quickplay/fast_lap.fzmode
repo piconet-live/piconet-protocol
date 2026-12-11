@@ -2,7 +2,9 @@
 // drives through everyone else, as in Ghost race, so nobody can block a lap; a wreck puts the machine back on the
 // course (restore on), and the session goes on. The places during the session are by each racer's best lap so far
 // (seat.best_lap_time: the game's own best lap, in thousandths, as its lap list at the top right times it, the first
-// from GO included), racers with no lap yet behind, by the race order; at the clock (clock_limit, api 0.7.60) the places as they stand are the results. The clock ends without the
+// from GO included), racers with no lap yet behind, by the race order; at the clock (clock_limit, api 0.7.60) the places as they stand are the results, and a
+// racer with no lap by then is disqualified (seat.disqualified: the game's DISQUALIFIED row, no time, after every racer with a
+// lap; the race itself as before until the clock). The clock ends without the
 // game's tick each second of its last ten (clock_beeps off). "Boost from the start": boosting on the first lap
 // (boost_start, Quick Play's way); off by default, the game's own.
 //
@@ -68,6 +70,11 @@ rule "Places by best lap" {
     int n = 1;
     for each seat by seat.best_lap_time == 0, seat.best_lap_time, standing { seat.place = n; n += 1; }
   }
+}
+
+rule "No lap at the clock: disqualified" {
+  event time_up;
+  do { for each seat where seat.best_lap_time == 0 { seat.disqualified = on; } }
 }
 
 seat int best_lap_ms;          // the board's: the best lap in thousandths

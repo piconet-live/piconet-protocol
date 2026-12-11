@@ -532,6 +532,8 @@ public enum ModeSeatRead : byte
     ResultTime = 102,
     /// <summary><c>best_lap_time</c></summary>
     BestLapTime = 103,
+    /// <summary><c>disqualified</c></summary>
+    Disqualified = 104,
 }
 
 /// <summary>A read of the race (protocol/modes.toml).</summary>
@@ -764,6 +766,8 @@ public enum ModeAction : byte
     SeatResultTime = 98,
     /// <summary><c>show_time</c></summary>
     ShowTime = 99,
+    /// <summary><c>seat.disqualified</c></summary>
+    SeatDisqualified = 100,
 }
 
 /// <summary>The vocabulary of one api, by the names a mode file writes (protocol/modes.toml).</summary>
@@ -1113,6 +1117,7 @@ public static partial class ModeWords
         ("spin_attacks", ModeSeatRead.SpinAttacks, ModeType.Bool),
         ("result_time", ModeSeatRead.ResultTime, ModeType.Int),
         ("best_lap_time", ModeSeatRead.BestLapTime, ModeType.Int),
+        ("disqualified", ModeSeatRead.Disqualified, ModeType.Bool),
     ];
 
     /// <summary>The reads of the race (<c>race.NAME</c>): name, id, type.</summary>
@@ -1234,6 +1239,7 @@ public static partial class ModeWords
         ("seat.spin_attacks", ModeAction.SeatSpinAttacks, [ModeType.Seat, ModeType.Bool]),
         ("seat.result_time", ModeAction.SeatResultTime, [ModeType.Seat, ModeType.Int]),
         ("show_time", ModeAction.ShowTime, [ModeType.Seat, ModeType.Int, ModeType.Int, ModeType.Int]),
+        ("seat.disqualified", ModeAction.SeatDisqualified, [ModeType.Seat, ModeType.Bool]),
     ];
 
     /// <summary>The actions that need a running step, which game_start refuses.</summary>
@@ -1342,6 +1348,7 @@ public static partial class ModeWords
             [ModeSeatRead.SpinAttacks] = 3,
             [ModeSeatRead.ResultTime] = 3,
             [ModeSeatRead.BestLapTime] = 3,
+            [ModeSeatRead.Disqualified] = 3,
         };
 
     /// <summary>The reads of the race that arrived after rule set 1, and the rule set each arrived in.</summary>
@@ -1377,6 +1384,7 @@ public static partial class ModeWords
             [ModeAction.SeatSpinAttacks] = 3,
             [ModeAction.SeatResultTime] = 3,
             [ModeAction.ShowTime] = 3,
+            [ModeAction.SeatDisqualified] = 3,
         };
 
     /// <summary>The values a setup word's argument took after the word itself arrived: (word, argument, value) to

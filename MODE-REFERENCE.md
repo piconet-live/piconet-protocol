@@ -27,7 +27,7 @@ asked to update before they can race it.
 
 | Arrived in | Words and values |
 |---|---|
-| 0.7.60 | `race.clock_limit` and the event `time_up`; `seat.side_attacks` and `seat.spin_attacks`; `race.laps = n`; `seat.result_time`; `show_time`; `seat.best_lap_time`; `clock_beeps`; at the mode's end the racing machines drive on under the CPU |
+| 0.7.60 | `race.clock_limit` and the event `time_up`; `seat.side_attacks` and `seat.spin_attacks`; `race.laps = n`; `seat.result_time`; `show_time`; `seat.best_lap_time`; `seat.disqualified`; `clock_beeps`; at the mode's end the racing machines drive on under the CPU |
 | 0.6.5 | `cpus always` |
 | 0.6.0 | Everything else on this page |
 
@@ -395,6 +395,7 @@ Written on a seat: `seat.speed`, `s.energy`, `first(seats).lap`. The value as it
 | `seat.place` | The place the mode gave it with `seat.place = n`; 0 none | int |
 | `seat.points` | The points the mode gave it with `award` | int |
 | `seat.result_time` | The time the mode gave it for the results with `seat.result_time = n`; -1 none (api 0.7.60) | int, thousandths |
+| `seat.disqualified` | The mode has disqualified it with `seat.disqualified = on` (api 0.7.60) | bool |
 
 ### Controller
 
@@ -548,6 +549,7 @@ An action is a statement, its seat first; the commas between its values are opti
 | `seat.place = n;` | The seat's place in the results when the race ends, 1 first (0: none). When the mode ends the race, the seats it placed keep their places, every other racing seat follows in race order, and a placed seat that went out shows the time it went out. With `live_places;` the place shows during the race too | 1 first; 0 none |
 | `award s, n;` | Adds n points to the seat. The results show a negative total as 0 | any whole number |
 | `seat.result_time = n;` | The time the results list shows for the seat when the race ends, in thousandths of a second (`seat.result_time = seat.best_lap_time;`), in place of its own time (its finish, the race's clock at the end, or when it went out). Written any time before the end; the last value counts. A negative number gives the seat its own time back (api 0.7.60) | 0 to 99'59"999 (5,999,999 thousandths) |
+| `seat.disqualified = on;` | The seat's row in the results when the race ends is the game's DISQUALIFIED, with no time, after every racer not disqualified (several: by the places the mode gave them, then race order). Nothing changes before the end: the seat races on, is not out and is not stopped; at the end its machine drives on under the CPU as every machine still racing. Written any time before the end; the last value counts; `off` takes it back (api 0.7.60) | on, off |
 
 ### Pause
 

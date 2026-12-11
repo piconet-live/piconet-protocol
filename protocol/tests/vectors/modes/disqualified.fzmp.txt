@@ -1,0 +1,166 @@
+FZMP format 1 api 3, 2211 bytes, hash c5397f8895714e4bf146e6d784bc79e79fe4b47fdc363c3af4ccd234082ce82b
+HEAD name "Disqualified" badge "" about "A vector of seat.disqualified."
+PARM 0
+SETP 3
+  clock_limit 600
+  laps 0
+  race_waits everyone
+VARS globals 1, seat words 0
+  global 0 = 0
+RULE 6
+  0 "Every seat for a second" event every step, locals 1, when 0000, while none, body 0009
+  1 "Taken back" event every step, locals 1, when 0033, while none, body 003c
+  2 "Read back" event every step, locals 2, when none, while none, body 0066
+  3 "Best lap as the results time" event each seat, locals 1, when none, while 00a6, body 00ba
+  4 "Places by best lap" event every step, locals 2, when none, while 00c3, body 00c6
+  5 "No lap at the clock: disqualified" event time_up, locals 1, when none, while none, body 0132
+CODE 363 bytes
+  ; rule 0 when
+  0000  RaceRead steps
+  0002  Push 60
+  0007  IGe
+  0008  Ret
+  ; rule 0 body
+  0009  Push 0
+  000e  StoreLocal 0
+  0010  LoadLocal 0
+  0012  RaceRead seats
+  0014  ILt
+  0015  JumpIfZero 0032
+  001a  LoadLocal 0
+  001c  Push 1
+  0021  Action seat.disqualified
+  0023  LoadLocal 0
+  0025  Push 1
+  002a  IAdd
+  002b  StoreLocal 0
+  002d  Jump 0010
+  0032  End
+  ; rule 1 when
+  0033  RaceRead steps
+  0035  Push 120
+  003a  IGe
+  003b  Ret
+  ; rule 1 body
+  003c  Push 0
+  0041  StoreLocal 0
+  0043  LoadLocal 0
+  0045  RaceRead seats
+  0047  ILt
+  0048  JumpIfZero 0065
+  004d  LoadLocal 0
+  004f  Push 0
+  0054  Action seat.disqualified
+  0056  LoadLocal 0
+  0058  Push 1
+  005d  IAdd
+  005e  StoreLocal 0
+  0060  Jump 0043
+  0065  End
+  ; rule 2 body
+  0066  Push 0
+  006b  StoreLocal 0
+  006d  Push 0
+  0072  StoreLocal 1
+  0074  LoadLocal 1
+  0076  RaceRead seats
+  0078  ILt
+  0079  JumpIfZero 00a0
+  007e  LoadLocal 1
+  0080  SeatRead disqualified
+  0082  JumpIfZero 0091
+  0087  LoadLocal 0
+  0089  Push 1
+  008e  IAdd
+  008f  StoreLocal 0
+  0091  LoadLocal 1
+  0093  Push 1
+  0098  IAdd
+  0099  StoreLocal 1
+  009b  Jump 0074
+  00a0  LoadLocal 0
+  00a2  StoreGlobal 0
+  00a5  End
+  ; rule 3 while
+  00a6  RaceRead started
+  00a8  Dup
+  00a9  JumpIfZero 00b9
+  00ae  Pop
+  00af  LoadLocal 0
+  00b1  SeatRead best_lap_time
+  00b3  Push 0
+  00b8  IGt
+  00b9  Ret
+  ; rule 3 body
+  00ba  LoadLocal 0
+  00bc  LoadLocal 0
+  00be  SeatRead best_lap_time
+  00c0  Action seat.result_time
+  00c2  End
+  ; rule 4 while
+  00c3  RaceRead started
+  00c5  Ret
+  ; rule 4 body
+  00c6  Push 1
+  00cb  StoreLocal 0
+  00cd  SortBegin 0
+  00cf  Push 0
+  00d4  StoreLocal 1
+  00d6  LoadLocal 1
+  00d8  RaceRead seats
+  00da  ILt
+  00db  JumpIfZero 0106
+  00e0  LoadLocal 1
+  00e2  SeatRead best_lap_time
+  00e4  Push 0
+  00e9  IEq
+  00ea  LoadLocal 1
+  00ec  SeatRead best_lap_time
+  00ee  LoadLocal 1
+  00f0  SeatRead standing
+  00f2  LoadLocal 1
+  00f4  SortAdd buffer 0 keys 3
+  00f7  LoadLocal 1
+  00f9  Push 1
+  00fe  IAdd
+  00ff  StoreLocal 1
+  0101  Jump 00d6
+  0106  SortRun buffer 0 keys 3 desc 0x00 reals 0x00
+  010b  SortNext 0
+  010d  Dup
+  010e  Push -1
+  0113  IEq
+  0114  JumpIfNotZero 0130
+  0119  StoreLocal 1
+  011b  LoadLocal 1
+  011d  LoadLocal 0
+  011f  Action seat.place
+  0121  LoadLocal 0
+  0123  Push 1
+  0128  IAdd
+  0129  StoreLocal 0
+  012b  Jump 010b
+  0130  Pop
+  0131  End
+  ; rule 5 body
+  0132  Push 0
+  0137  StoreLocal 0
+  0139  LoadLocal 0
+  013b  RaceRead seats
+  013d  ILt
+  013e  JumpIfZero 016a
+  0143  LoadLocal 0
+  0145  SeatRead best_lap_time
+  0147  Push 0
+  014c  IEq
+  014d  JumpIfZero 015b
+  0152  LoadLocal 0
+  0154  Push 1
+  0159  Action seat.disqualified
+  015b  LoadLocal 0
+  015d  Push 1
+  0162  IAdd
+  0163  StoreLocal 0
+  0165  Jump 0139
+  016a  End
+SRC  1477 bytes
