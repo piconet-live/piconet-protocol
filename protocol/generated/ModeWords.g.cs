@@ -317,6 +317,8 @@ public enum ModeSetup : byte
     ProgressPlayersLeft = 76,
     /// <summary><c>progress score_leader</c></summary>
     ProgressScoreLeader = 77,
+    /// <summary><c>clock_beeps</c></summary>
+    ClockBeeps = 78,
 }
 
 /// <summary>A read of a seat (protocol/modes.toml).</summary>
@@ -999,6 +1001,7 @@ public static partial class ModeWords
         ("progress time_left", ModeSetup.ProgressTimeLeft, [new ModeArgument("", ModeType.Int, 60, 360000, null)], true, ""),
         ("progress players_left", ModeSetup.ProgressPlayersLeft, [], true, ""),
         ("progress score_leader", ModeSetup.ProgressScoreLeader, [], true, ""),
+        ("clock_beeps", ModeSetup.ClockBeeps, [new ModeArgument("", ModeType.Bool, 0, 1, null)], false, ""),
     ];
 
     /// <summary>The reads of a seat (<c>seat.NAME</c>): name, id, type.</summary>
@@ -1319,6 +1322,7 @@ public static partial class ModeWords
             [ModeSetup.ProgressTimeLeft] = 2,
             [ModeSetup.ProgressPlayersLeft] = 2,
             [ModeSetup.ProgressScoreLeader] = 2,
+            [ModeSetup.ClockBeeps] = 3,
         };
 
     /// <summary>The reads of a seat that arrived after rule set 1, and the rule set each arrived in.</summary>

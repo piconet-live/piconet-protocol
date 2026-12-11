@@ -319,7 +319,7 @@ public sealed class ModeLimitsTests
     /// own change writes its new hash here (<c>ModeCompilerTests</c> holds the vectors' bytes).</summary>
     [Theory]
     [InlineData("competitive", "01ee08f47126b3c2070303ec15db4f8909ce9352f474fd6cc019a95f7b897af8", 1814)]   // side attacks a parameter (the community circuit, 9 December); was 9d4302d0, live's
-    [InlineData("fast_lap", "e3c4f92e6b96bfc4f032a6a5ea05928daebbe02c9252e24a243626cdcc34cab4", 3056)]   // the community circuit's fast lap contest (9 December), api 0.7.60; its best lap as the results time and a lap time (show_time)
+    [InlineData("fast_lap", "583a683d409662b27a10d8ff4ab43b270c6eea619b1f1cbe197a29851417e769", 3056)]   // the community circuit's fast lap contest (9 December), api 0.7.60; its best lap as the results time and a lap time (show_time); no clock beeps, Boost from the start, clocks from 30 s (the owner, 11 December)
     [InlineData("crown", "d172f7dff22669166795982aab325002154693a57ebf80142093cc0221f49e53", 51805)]   // progress time_left (the Quick Play page, 20 November)
     [InlineData("death_race", "1d0544ff4d6e3711a54be3f6aff809f3a6bc4566733ddbe96eadce75fab30f0e", 21791)]   // progress time_left (the Quick Play page, 20 November); Drift Highway only (the owner, 6 December), live's
     [InlineData("ghost_race", "3ca21e20c61d7581c1f8a69dac0cd5ac2b90bbecc00f972a77c5da90c4a4ef2c", 4018)]   // side attacks a parameter (the community circuit, 9 December); was 0439958a, live's
@@ -327,7 +327,7 @@ public sealed class ModeLimitsTests
     [InlineData("overdrive", "443281e39722f8f396df4d611a2f5bc81c9610f5a56b2e71e336e41321b4a49f", 22068)]   // progress players_left (the Quick Play page, 20 November)
     [InlineData("practice", "78f3aa18d83f9554daaa8ba1aba30c6a9b907ba3ee28becf817d7261222049a3", 339)]
     [InlineData("time_trial", "501ee749f21e46dd3e72fb871dfcb07c3812ae13020e046b3bb3de7b4582ef92", 0)]
-    [InlineData("timed_race", "35175b61a5b4ccfeb73fb313ab109008176d41a44b2ce427923a84f21091f610", 9238)]   // the community circuit's timed race (9 December), api 0.7.60
+    [InlineData("timed_race", "351a95d1f4041d7ead5c714fd00376e9466ec622688fbe9f24b7d51e5df1c744", 9238)]   // the community circuit's timed race (9 December), api 0.7.60; no clock beeps, Boost from the start, clocks from 30 s (the owner, 11 December)
     public void AShippedModeKeepsItsHash(string name, string hash, long budget)
     {
         var result = OnSmallStack(File.ReadAllText(RepositoryFolder.Protocol("protocol", "quickplay", name + ".fzmode")));

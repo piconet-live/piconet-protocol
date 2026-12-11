@@ -27,7 +27,7 @@ asked to update before they can race it.
 
 | Arrived in | Words and values |
 |---|---|
-| 0.7.60 | `race.clock_limit` and the event `time_up`; `seat.side_attacks` and `seat.spin_attacks`; `race.laps = n`; `seat.result_time`; `show_time` |
+| 0.7.60 | `race.clock_limit` and the event `time_up`; `seat.side_attacks` and `seat.spin_attacks`; `race.laps = n`; `seat.result_time`; `show_time`; `clock_beeps` |
 | 0.6.5 | `cpus always` |
 | 0.6.0 | Everything else on this page |
 
@@ -208,7 +208,7 @@ never ends the race without its `time_up` first; `race.laps` never finishes a ma
 | `max_speed_open;` | `seat.stat.max_speed` may go past a stat pack's 4, to 10,000. A 0.6.0 game cannot race a mode with it | |
 | `start_gap 200 m;` | Machines start this many metres apart, going back from the line in grid order across three lanes; at most the lap over the racers, so the field fits one lap. Every machine starts behind the line, and its first crossing counts no lap. `0` puts everyone on one spot with contact off from the first step, and refuses `contact on`. Above 0 and below 12.9 m (the game's grid step) needs `contact off` | 0 to 10,000 m |
 | `start_gap even;` | The machines spread evenly round the whole lap behind the line. Not with `start_gap` in metres | |
-| `boost_start on;` | Boosting is allowed on the first lap. Left out: not | on or off |
+| `boost_start on;` | Boosting is allowed on the first lap. Left out, or off: not, until the machine's first crossing of the line; from api 0.7.60 this holds in every race type, also with `laps unlimited`. A file of api 0.6.5 or older keeps the game's own way there: a race of `laps unlimited` boosts from GO whatever this word says | on or off |
 
 ### Race rules
 
@@ -241,6 +241,7 @@ never ends the race without its `time_up` first; `race.laps` never finishes a ma
 | `finish_limit 90;` | The race stops waiting for the machines still racing this many seconds after the first finish (0: never). The results follow once the last player to finish has had FINISH! on screen, 8 seconds at most; a machine that crosses the line in that wait still finishes. Left out: the race waits for every player | 0 to 600 seconds |
 | `clock_limit 5min;` | The game's timed race: at this time from GO the race ends, with places by the race order unless the mode gave them; `time_up` comes first, at the step the clock runs out. `race.clock_limit` at the start. The clock shows only with `show s, TIMER`. Not with `show_clock` | 1 s to 18 min 12 s (60 to 65,535 steps) |
 | `time_bonus 5;` `time_bonus on;` `time_bonus off;` | With `clock_limit`: the first machine past each new quarter of the race's laps adds this many seconds to the clock, and TIME BONUS shows; `on` is 5 | 1 to 120 seconds |
+| `clock_beeps off;` | With `clock_limit`: the clock runs out without the game's tick each second of its last ten. Sound only: the race is the same. On or left out: the ticks (api 0.7.60) | on or off |
 | `race_waits everyone;` | The race goes on after the last player is out, until the mode ends it or every machine is finished or out. Needs `end_race` in a rule, or `clock_limit` | |
 | `points_table game;` `points_table [10, 6, 4, 3, 2, 1];` | What each place earns when the mode ends the race, added to `award`'s: `game` is the Grand Prix's (100, 93, 87 … 15); a list gives places from 1. Numbers only. Ends on the points page. Needs `end_race` or `clock_limit` | at most 30 places, 0 to 999 each |
 | `results points;` | The times page passes by itself, and the results are the points page. Needs `award` or `points_table` | |

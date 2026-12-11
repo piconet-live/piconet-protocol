@@ -66,7 +66,7 @@ frozen = "ab59a22a5ffe9aaa45097afbb259150d3f079d1c5311ef0ab77be7aad84e01c1"
 
 [[levels.rule_set]]
 number = 3
-version = "0.7.60"       # open: the race's values as properties (the owner's philosophy of 2026-12-09): the clock (race.clock_limit, the event time_up), side and spin attacks per machine, the race's laps (race.laps)
+version = "0.7.60"       # open: the race's values as properties (the owner's philosophy of 2026-12-09): the clock (race.clock_limit, the event time_up), side and spin attacks per machine, the race's laps (race.laps), the clock's beeps (clock_beeps)
 
 [levels.limit]           # a limit of [api] that came after rule set 1, and the rule set it arrived in
 say_text = 2
@@ -770,7 +770,7 @@ name = "boost_start"
 id = 23
 lobby = true
 args = [{ type = "switch" }]
-where = "the coordinator: the match start's rules (RACE_BOOST): on, boosting on the first lap; off, none. Left out: none, the game's own way"
+where = "the coordinator: the match start's rules (RACE_BOOST): on, boosting on the first lap; off, none. Left out: none, the game's own way. The game's free run (race type 3, laps unlimited) sets rule flag 0x10 itself (fn_1_36330); for a package of rule set 3 (api 0.7.60) and later the core writes the control block's BOOST_FROM_START 2 with off or left out, which clears it from the race start (fn_1_331EC then refuses the request until laps completed P+0x118 reaches 1), so the word holds in every race type; older packages keep the free run's boost from GO"
 [[setup]]
 name = "teams"
 id = 25
@@ -2811,3 +2811,16 @@ since = 3
 args = ["seat", "int", "int", "font"]
 where = """the block's score records (runner mode_hud.h SCORES, as show_score: the time in thousandths + 1, and the label word with SCORE_TIME set); the window's WINDOW_SCORE_TIME (mode_hud.h) says the number is a time, in thousandths, which the image's race_time_score draws as the race time's call does (fn_1_CBC24: two digits of minutes, the ' picture 0x943E, two of seconds, the " picture 0x943F, three of thousandths, each over its shadow, the race time's places from x 444 to 596 at y 81). The file writes `show_time s, n;`, `show_time s, n, "TEXT";` or `show_time s, n, "TEXT", FONT;` as show_score"""
 doc = """`show_time s, n;`, `show_time s, n, "TEXT";` or `show_time s, n, "TEXT", FONT;`: SCORE as show_score shows it, but the number is a time in steps (60 a second: a read such as seat.best_lap as it is) and is drawn as the race time is, minutes, seconds and thousandths (01'03"456), in the race time's own digits and marks at the race time's place, under the label TEXT (or POINTS) as show_score's. Held to 0 .. 99'59"999. `show_score s off` hides it; show_score and show_time write the same part, the last one written is shown. The status board and the lobby's standings get the time in thousandths as the score"""
+
+# --- the clock's beeps (rule set 3, api 0.7.60; the owner, 2026-12-11, of the timed race: "I don't like the audio alert
+# that plays when the player gets low on time").
+
+[[setup]]
+name = "clock_beeps"
+id = 78
+since = 3
+args = [{ type = "switch" }]
+where = """off: the window's flag NO_CLOCK_BEEPS (mode_hud.h), for which the countdown's tick under clock_limit is not \
+asked (fn_1_3A330 0x3A448, the image's and the native program's mode_beep: 0xA9092700 at each whole second below ten). \
+On or left out: the tick of before, the package of before. Sound only: nothing a step reads"""
+doc = "off: the race's clock (clock_limit) ends without the game's tick each second of its last ten. On or left out: the game's own"

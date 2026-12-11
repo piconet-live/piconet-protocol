@@ -1,0 +1,10 @@
+FZMP format 1 api 3, 385 bytes, hash 9e383442a8492752b05249d5745e0de89ad5b4ed2b1c4b832f214cf38dc15a74
+HEAD name "Clock beeps" badge "" about ""
+PARM 0
+SETP 2
+  clock_limit 3600
+  clock_beeps off
+VARS globals 0, seat words 0
+RULE 0
+CODE 0 bytes
+SRC  280 bytes

@@ -295,7 +295,8 @@ enum Setup : std::uint8_t
   SETUP_PROGRESSTIMELEFT = 75,  // progress time_left
   SETUP_PROGRESSPLAYERSLEFT = 76,  // progress players_left
   SETUP_PROGRESSSCORELEADER = 77,  // progress score_leader
-  SETUP_COUNT = 78,
+  SETUP_CLOCKBEEPS = 78,  // clock_beeps
+  SETUP_COUNT = 79,
 };
 
 // a read of a seat (OP_SEATREAD)
@@ -644,6 +645,7 @@ constexpr int SetupSince(std::uint8_t setup)
     case SETUP_PROGRESSTIMELEFT: return 2;
     case SETUP_PROGRESSPLAYERSLEFT: return 2;
     case SETUP_PROGRESSSCORELEADER: return 2;
+    case SETUP_CLOCKBEEPS: return 3;
     default: return 1;
   }
 }

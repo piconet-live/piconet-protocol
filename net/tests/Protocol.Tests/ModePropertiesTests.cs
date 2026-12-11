@@ -41,6 +41,18 @@ public sealed class ModePropertiesTests
         Assert.Empty(ModeCompiler.Compile(File("0.7.60", body)).Errors);
     }
 
+    /// <summary>clock_beeps (api 0.7.60; the owner, 2026-12-11): a setup word, refused at its line in an older file; off
+    /// is the package's 0, on its 1, and left out the package has no such word (the game's ticks).</summary>
+    [Fact]
+    public void TheClocksBeepsAreASetupWordOf0760()
+    {
+        Assert.Equal("line 5: clock_beeps needs api 0.7.60: this file says api 0.6.5",
+            Error(File("0.6.5", "clock_limit 3min;\nclock_beeps off;\n")));
+        Assert.Equal([0], Assert.Single(Compiled("clock_limit 3min;\nclock_beeps off;\n").Mode!.Setups, s => s.Id == ModeSetup.ClockBeeps).Arguments.Select(a => a.Value));
+        Assert.Equal([1], Assert.Single(Compiled("clock_limit 3min;\nclock_beeps on;\n").Mode!.Setups, s => s.Id == ModeSetup.ClockBeeps).Arguments.Select(a => a.Value));
+        Assert.DoesNotContain(Compiled("clock_limit 3min;\n").Mode!.Setups, s => s.Id == ModeSetup.ClockBeeps);
+    }
+
     [Fact]
     public void TheClocksWordsNeedTheClock()
     {

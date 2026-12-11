@@ -1,0 +1,8 @@
+// The clock's beeps (api 0.7.60, the file's clock_beeps off): a one-minute clock that ends the race without the
+// game's tick each second of its last ten. Sound only: the race is the one without the word.
+mode "Clock beeps" {
+  api 0.7.60;
+}
+
+clock_limit 1min;
+clock_beeps off;

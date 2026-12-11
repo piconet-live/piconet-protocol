@@ -1,14 +1,16 @@
-// A timed race (the community circuit's, 2026-12-09): no lap count. A clock of 3 to 7 minutes runs from GO, and when it
-// ends the places go by the distance each racer has covered (seat.distance: laps and the metres into this one, the
-// game's own race order). Three lives, as Quick Play's.
+// A timed race (the community circuit's, 2026-12-09): no lap count. A clock of 30 seconds to 7 minutes runs from GO, and
+// when it ends the places go by the distance each racer has covered (seat.distance: laps and the metres into this one,
+// the game's own race order). Three lives, as Quick Play's.
 //
-// The clock is the race's own (clock_limit, its value race.clock_limit; api 0.7.60): the game's TIMER, its last ten
-// seconds' beeps, and at its end the event time_up, the step before the end, in which the mode gives the final places.
+// The clock is the race's own (clock_limit, its value race.clock_limit; api 0.7.60): the game's TIMER without its last
+// ten seconds' beeps (clock_beeps off), and at its end the event time_up, the step before the end, in which the mode
+// gives the final places.
 // "At the clock":
 // - Stop at once: the race ends at the clock, the places by the metres each racer has made.
 // - Finish the lap you are on: at the clock everyone sees FINAL LAP, and each racer finishes at its next crossing of
 //   the line (finish_seat at its lap), its metres kept from there; the race ends when every racer has finished or is
 //   out, or 2 minutes after the clock at the latest (the clock moved on once, race.clock_limit; then it stops at once).
+// "Boost from the start": boosting on the first lap (boost_start, Quick Play's way); off by default, the game's own.
 //
 // The HUD is F-Zero AX's (as Death Race's): the clock at the top where AX's timer is, the position at the bottom left,
 // the six faces on AX's rows; the lives counter at the bottom centre (hud_move SPARE). The lap count and the race time
@@ -22,8 +24,9 @@ mode "Timed race" {
   about "No lap count. The clock runs; when it ends, the furthest racer wins. Three lives.";
 }
 
-param length     "Race length"  delay 3min..7min step 30s default 3min;
+param length     "Race length"  delay 30s..7min step 30s default 3min;
 param at_clock   "At the clock" choice ["Stop at once", "Finish the lap you are on"] default "Stop at once";
+param boost_first "Boost from the start" switch default off;
 param side       "Side attacks" choice ["On", "Off"] default "On";   // On: the game's own
 param lives      "Lives"        number 1..9 default 3;   // 1: the game's own rule, one wreck and out
 param cpu_racers "CPU racers"   choice ["Off", "Vote", "Always"] default "Vote";   // Vote: players may vote CPUs in; Always: CPUs take the empty seats with no vote
@@ -31,11 +34,13 @@ param cpu_skill  "CPU level"    choice ["Novice", "Standard", "Expert", "Master"
 
 cpus cpu_racers;
 cpu_level cpu_skill;
+boost_start boost_first;
 stats "GX Unleashed";          // Quick Play's pack, mines and machine setting (a word left out is the game's own)
 mine_regen on;
 machine_setting 100;
 laps unlimited;                // no lap count: the clock ends the race
 clock_limit length;            // race.clock_limit's start; time_up at its end
+clock_beeps off;               // the clock ends without the game's tick each second of its last ten
 race_waits everyone;           // the race goes on until the clock, or until every racer has finished or is out
 lives lives;                   // every wreck costs one; the last is final
 results_title "DISTANCE";      // the points page: the whole kilometres made, ties in the places' order
