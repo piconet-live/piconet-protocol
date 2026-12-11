@@ -665,7 +665,7 @@ public sealed class QuickPlayRotationTests : IDisposable
     [InlineData("ghost_race", null, 0)]
     [InlineData("knockout", RaceProgress.PlayersLeft, 0)]
     [InlineData("overdrive", RaceProgress.PlayersLeft, 0)]
-    [InlineData("death_race", RaceProgress.TimeLeft, 6 * 60 * 60)]
+    [InlineData("death_race", RaceProgress.TimeLeft, 3 * 60 * 60)]
     [InlineData("crown", RaceProgress.TimeLeft, 4 * 60 * 60)]
     public void AnOfficialModeSaysItsProgress(string file, string? kind, int length)
     {

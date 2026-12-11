@@ -15,12 +15,12 @@
 // The last machine standing before the clock also gets the survival points the rest of the clock would have paid, so
 // outliving everyone is never worth less than lasting to the clock.
 //
-// Balance at the defaults, 6 minutes:
+// Balance at the defaults, 3 minutes (the owner, 2026-12-09: 3 minutes; 6 before):
 //   | racer                                 | survival | lives | standing | KOs | total |
 //   |---------------------------------------|----------|-------|----------|-----|-------|
-//   | the leader, no wreck, 0 KOs           | 12       | 6     | 5        | 0   | 23    |
-//   | mid-pack, one wreck, 3 KOs            | 12       | 4     | 0        | 9   | 25    |
-//   | out at 3:00 with 6 KOs                | 6        | 0     | 0        | 18  | 24    |
+//   | the leader, no wreck, 0 KOs           | 6        | 6     | 5        | 0   | 17    |
+//   | mid-pack, one wreck, 3 KOs            | 6        | 4     | 0        | 9   | 19    |
+//   | out at 1:30 with 6 KOs                | 3        | 0     | 0        | 18  | 21    |
 // Results by points; ties by time survived (a seat still in before one out), then KOs, then standing.
 //
 // The HUD is F-Zero AX's (owner 2026-11-12): the position at the bottom left, the clock at the top where AX's timer is,
@@ -43,7 +43,7 @@ mode "Death Race" {
   about "No finish line. Three lives each. Boosts take half the energy. Points for every machine you take out and for staying in.";
 }
 
-param length      "Race length"         delay 3min..10min step 30s default 6min;
+param length      "Race length"         delay 3min..10min step 30s default 3min;
 param dmg         "Damage"              number 100%..1000% step 50% default 400%;
 param ko_points   "Points for a KO"     number 0..10 default 3;
 param tick        "Survival every"      delay 10s..60s step 5s default 30s;
