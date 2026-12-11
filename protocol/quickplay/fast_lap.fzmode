@@ -25,13 +25,15 @@ param boost_first "Boost from the start" switch default off;
 param cpu_racers "CPU racers"     choice ["Off", "Vote", "Always"] default "Vote";   // Vote: players may vote CPUs in; Always: CPUs take the empty seats with no vote
 param cpu_skill  "CPU level"      choice ["Novice", "Standard", "Expert", "Master"] default "Master";
 param pack         "Stats"                choice ["GX Unleashed", "F-Zero GX+", "stock", "file"] default "GX Unleashed";   // Quick Play: GX Unleashed
+param setting_low  "Machine setting from" number 0..100 default 100;
+param setting_high "Machine setting to"   number 0..100 default 100;   // Quick Play: 100, top speed, fixed
 
 cpus cpu_racers;
 cpu_level cpu_skill;
 boost_start boost_first;
 stats pack;          // Quick Play's pack, mines and machine setting (a word left out is the game's own)
 mine_regen on;
-machine_setting 100;
+machine_setting setting_low..setting_high;
 laps unlimited;                // a session: no finish line, the clock ends it
 clock_limit length;            // the session's clock; time_up at its end
 clock_beeps off;               // the clock ends without the game's tick each second of its last ten

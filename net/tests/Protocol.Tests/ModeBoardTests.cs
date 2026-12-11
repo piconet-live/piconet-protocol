@@ -152,7 +152,7 @@ public sealed class ModeBoardTests
         var overdrive = ModeCompiler.Compile(File.ReadAllText(Path.Combine(folder, "overdrive.fzmode")));
         Assert.True(overdrive.Succeeded, string.Join(" ", overdrive.Errors));
         Assert.Empty(overdrive.Warnings);
-        Assert.Equal(["rise", "brake_cost", "surge", "cpu_racers", "cpu_skill", "pack"], overdrive.Mode!.Params.Select(p => p.Name));
+        Assert.Equal(["rise", "brake_cost", "surge", "cpu_racers", "cpu_skill", "pack", "setting_low", "setting_high"], overdrive.Mode!.Params.Select(p => p.Name));
         Assert.Equal((5, 150, 120), (overdrive.Mode!.Params[0].Least, overdrive.Mode!.Params[0].Most, overdrive.Mode!.Params[0].Default));   // Twilight's pace
         Assert.Equal(["CPU level Master", "Mines respawn 200 ms", "Rolling start at 1000 km/h", "Waits for every racer", "Stats", "Machine setting 100"],
             ModeRuleLines.Of(overdrive.Mode!));   // the drive is the mode's own rules, not a word of the race

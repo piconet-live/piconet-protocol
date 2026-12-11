@@ -44,11 +44,13 @@ param boost       "Speed after taking it (%)" number 0..60 step 5 default 25;
 param slower      "Holder slower by (%)" number 0..80 step 5 default 60;
 param keep_moving "Holder must keep moving (km/h)" number 0..1000 step 50 default 400;
 param pack         "Stats"                choice ["GX Unleashed", "F-Zero GX+", "stock", "file"] default "GX Unleashed";   // Quick Play: GX Unleashed
+param setting_low  "Machine setting from" number 0..100 default 100;
+param setting_high "Machine setting to"   number 0..100 default 100;   // Quick Play: 100, top speed, fixed
 
 cpus on;
 stats pack;          // Quick Play's pack, mines and machine setting (a word left out is the game's own)
 mine_regen on;
-machine_setting 100;
+machine_setting setting_low..setting_high;
 laps unlimited;
 restore on;                    // every wreck and fall is put back: a points race, nobody is out
 race_waits everyone;           // the race goes on until the clock ends it
