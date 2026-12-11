@@ -1,5 +1,6 @@
 // A machine's results time and a time on the HUD (api 0.7.60), both in thousandths: seat.result_time written, read
-// back, given back and held to its top; show_time with its label; the game's own best lap (seat.best_lap_time).
+// back, given back and held to its top; show_time with its label; the game's own best lap (seat.best_lap_time) and the
+// places by it, as fast_lap.fzmode places its racers (two laps less than a step apart placed by their thousandths).
 mode "Results time" { api 0.7.60; about "A vector of seat.result_time and show_time."; }
 
 clock_limit 10s;
@@ -45,4 +46,13 @@ rule "Shown as a time" {
   event each seat;
   while race.started;
   do { show_time seat, 62345, "BEST"; }
+}
+
+rule "Places by best lap" {
+  event every step;
+  while race.started;
+  do {
+    int n = 1;
+    for each seat by seat.best_lap_time == 0, seat.best_lap_time, standing { seat.place = n; n += 1; }
+  }
 }

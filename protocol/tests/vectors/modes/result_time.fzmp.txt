@@ -1,4 +1,4 @@
-FZMP format 1 api 3, 1993 bytes, hash 778953a2c5d9813af83da07cb75f8ef53147b5436544489562edaa1a276ce093
+FZMP format 1 api 3, 2466 bytes, hash 1ae334fce51946de497b8e823a6d9bac6b7ceeac1bd654deb135b0b381debd5c
 HEAD name "Results time" badge "" about "A vector of seat.result_time and show_time."
 PARM 0
 SETP 4
@@ -9,13 +9,14 @@ SETP 4
 VARS globals 2, seat words 0
   global 0 = 0
   global 1 = 0
-RULE 5
+RULE 6
   0 "Results times" event every step, locals 2, when 0000, while none, body 0012
   1 "One given back" event every step, locals 1, when 004a, while none, body 0053
   2 "Past the top" event every step, locals 1, when 008c, while none, body 0095
   3 "Read back" event every step, locals 3, when none, while none, body 00ce
   4 "Shown as a time" event each seat, locals 1, when none, while 0119, body 011c
-CODE 304 bytes
+  5 "Places by best lap" event every step, locals 2, when none, while 0130, body 0133
+CODE 415 bytes
   ; rule 0 when
   0000  RaceRead started
   0002  Dup
@@ -140,4 +141,49 @@ CODE 304 bytes
   0128  Push 0
   012d  Action show_time
   012f  End
-SRC  1355 bytes
+  ; rule 5 while
+  0130  RaceRead started
+  0132  Ret
+  ; rule 5 body
+  0133  Push 1
+  0138  StoreLocal 0
+  013a  SortBegin 0
+  013c  Push 0
+  0141  StoreLocal 1
+  0143  LoadLocal 1
+  0145  RaceRead seats
+  0147  ILt
+  0148  JumpIfZero 0173
+  014d  LoadLocal 1
+  014f  SeatRead best_lap_time
+  0151  Push 0
+  0156  IEq
+  0157  LoadLocal 1
+  0159  SeatRead best_lap_time
+  015b  LoadLocal 1
+  015d  SeatRead standing
+  015f  LoadLocal 1
+  0161  SortAdd buffer 0 keys 3
+  0164  LoadLocal 1
+  0166  Push 1
+  016b  IAdd
+  016c  StoreLocal 1
+  016e  Jump 0143
+  0173  SortRun buffer 0 keys 3 desc 0x00 reals 0x00
+  0178  SortNext 0
+  017a  Dup
+  017b  Push -1
+  0180  IEq
+  0181  JumpIfNotZero 019d
+  0186  StoreLocal 1
+  0188  LoadLocal 1
+  018a  LoadLocal 0
+  018c  Action seat.place
+  018e  LoadLocal 0
+  0190  Push 1
+  0195  IAdd
+  0196  StoreLocal 0
+  0198  Jump 0178
+  019d  Pop
+  019e  End
+SRC  1681 bytes
