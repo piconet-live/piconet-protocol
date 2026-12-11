@@ -27,7 +27,7 @@ asked to update before they can race it.
 
 | Arrived in | Words and values |
 |---|---|
-| 0.7.60 | `race.clock_limit` and the event `time_up`; `seat.side_attacks` and `seat.spin_attacks`; `race.laps = n`; `seat.result_time`; `show_time`; `seat.best_lap_time`; `clock_beeps` |
+| 0.7.60 | `race.clock_limit` and the event `time_up`; `seat.side_attacks` and `seat.spin_attacks`; `race.laps = n`; `seat.result_time`; `show_time`; `seat.best_lap_time`; `clock_beeps`; at the mode's end the racing machines drive on under the CPU |
 | 0.6.5 | `cpus always` |
 | 0.6.0 | Everything else on this page |
 
@@ -255,7 +255,9 @@ never ends the race without its `time_up` first; `race.laps` never finishes a ma
 
 A race ends by laps and `finish_limit`, at `clock_limit`, at `end_race`, or when the last player is finished or out
 (unless `race_waits everyone`). The results are the times list, then the points page when the mode awards points or
-has a title or a points table.
+has a title or a points table. When the mode ends the race (`clock_limit`, `end_race`), every machine still racing
+drives on under the CPU behind the results, as a machine that finished does (api 0.7.60; before it, a player's machine
+stayed on its pad).
 
 ### Progress
 
@@ -496,7 +498,7 @@ An action is a statement, its seat first; the commas between its values are opti
 | `danger_zone s, below, arm, seconds;` | The story's speed bomb: armed once the seat reaches `arm` km/h; below `below` km/h a count of `seconds` runs down, and at its end the seat explodes. Show the count with `show s, DIGIT` | seconds 1 to 9 |
 | `danger_zone s off;` | The seat carries no bomb; a count under way stops | |
 | `finish_seat s;` | The seat finishes here and now, as if it had crossed the line: FINISH!, its place, and the CPU drives on. A place the mode gave it stays. Not on a finished or out seat | |
-| `end_race;` | The race ends for everyone at this step, after every other action of the step | |
+| `end_race;` | The race ends for everyone at this step, after every other action of the step; every machine still racing drives on under the CPU (api 0.7.60) | |
 | `stop_all;` | Every machine brakes. It ends nothing: a mode with it needs `end_race` or `clock_limit` | |
 
 ### The race's clock and laps
@@ -535,7 +537,7 @@ An action is a statement, its seat first; the commas between its values are opti
 
 | Written | What it does | Range |
 |---|---|---|
-| `hand_to_cpu s;` | The CPU drives the seat from the next step | |
+| `hand_to_cpu s;` | The CPU drives the seat from the next step (in the step the race ends it changes nothing: the end hands every racing seat itself, api 0.7.60) | |
 | `pads_back;` | Every seat handed to the CPU drives on its pad again | |
 | `cpu_mode s, n;` | A CPU seat drives one of the story mode's scripted drivers; 0 is the normal driver. Nothing on a player's seat | 0 to 33 |
 

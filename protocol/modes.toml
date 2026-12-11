@@ -697,7 +697,8 @@ id = 12
 args = [{ type = "int", least = 60, most = 65535 }]
 where = """the game's timed-mode timer, held from the step: rule 0x40000, R+0xA4 written at every mode point from the race \
 clock (never 0), the once-a-frame decrement skipped (main.rel 0x3A36C -> 0x3A448); at the limit the race ends (the end \
-clause). A time (5min) or steps, at most 65,535 (18 min 12 s)"""
+clause; from rule set 3, api 0.7.60, the seats still racing drive on under the CPU, as end_race says). A time (5min) or \
+steps, at most 65,535 (18 min 12 s)"""
 
 [[setup]]
 name = "rolling_start"
@@ -1632,7 +1633,7 @@ name = "hand_to_cpu"
 id = 6
 args = ["seat"]
 where = "the stand-in routine: the seat drives on the CPU's inputs (its pad's records skipped, as the rejoin's AI rows are)"
-doc = "the CPU drives the seat from the next step until pads_back"
+doc = "the CPU drives the seat from the next step until pads_back (the records take it at the next run: issued in the run that ends the race, it changes nothing; from api 0.7.60 the end hands the racing seats itself)"
 
 [[action]]
 name = "pads_back"
@@ -1663,8 +1664,12 @@ needs_step = true
 id = 10
 where = """the end clause, after every other queued action of the run: the mode's order into the standing and the results \
 (R+0xE, R+0x2C, P+0x115, CM+0x23C, CM+0x21C, the record's place, time, skulls, max speed and points), held every step \
-after; the block's end word 2 ends the race at this step's boundary (the image's raceend.py)"""
-doc = "the race ends for everyone at this step"
+after; the block's end word 2 ends the race at this step's boundary (the image's raceend.py). From rule set 3 (api 0.7.60) \
+the end hands every seat neither finished nor out to the CPU, as the game's finish does (fn_1_32A40, flag 0x10000): the \
+end clause writes the block's HANDED bit and the seat's record HAND (no run comes after the end to fill the records), \
+so from the step after the end its machine drives on its CPU driver behind the results, on every game and in the replay \
+(the core's END_HANDS_TO_CPU_SINCE); an older package's seats keep their pads"""
+doc = "the race ends for everyone at this step; from api 0.7.60 every machine still racing drives on under the CPU, as after a finish"
 
 [[action]]
 name = "award"
