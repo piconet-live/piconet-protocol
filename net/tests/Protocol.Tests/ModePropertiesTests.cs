@@ -35,6 +35,7 @@ public sealed class ModePropertiesTests
     [InlineData("rule \"R\" { event lap(s); do { s.result_time = s.best_lap; } }\n", "seat.result_time")]
     [InlineData("global int t;\nrule \"R\" { event lap(s); do { t = s.result_time; } }\n", "seat.result_time")]
     [InlineData("rule \"R\" { event lap(s); do { show_time s, s.best_lap, \"BEST\"; } }\n", "show_time")]
+    [InlineData("global int t;\nrule \"R\" { event lap(s); do { t = s.best_lap_time; } }\n", "seat.best_lap_time")]
     public void AnOlderFileIsToldTheVersionItNeeds(string body, string what)
     {
         Assert.Equal($"line 2: {what} needs api 0.7.60: this file says api 0.6.5", Error(File("0.6.5", body)));
@@ -108,17 +109,19 @@ public sealed class ModePropertiesTests
         Assert.Contains("seat.spin_attacks", Error(File("0.7.60", "rule \"R\" { event lap(s); do { s.spin_attacks += true; } }\n")));
     }
 
-    /// <summary>The fast lap contest's words: a machine's results time (seat.result_time, read and written, in steps) and
-    /// SCORE as a time (show_time, show_score's arguments: the label and the font optional).</summary>
+    /// <summary>The fast lap contest's words: a machine's results time (seat.result_time, read and written, in
+    /// thousandths), SCORE as a time (show_time, in thousandths; show_score's arguments: the label and the font
+    /// optional) and the game's own best lap in thousandths (seat.best_lap_time).</summary>
     [Fact]
     public void AResultsTimeAndATimeOnTheHud()
     {
         var code = ModeDisassembler.List(Compiled(
-            "rule \"Best\" { event each seat; while seat.best_lap > 0; do { show_time seat, seat.best_lap, \"BEST\"; seat.result_time = seat.best_lap; } }\n" +
+            "rule \"Best\" { event each seat; while seat.best_lap_time > 0; do { show_time seat, seat.best_lap_time, \"BEST\"; seat.result_time = seat.best_lap_time; } }\n" +
             "rule \"Plain\" { event lap(s); do { show_time s, 60; show_time s, 120, \"LAP\", CAPS; s.result_time = s.result_time - 1; } }\n").Package!);
         Assert.Contains("Action show_time", code, StringComparison.Ordinal);
         Assert.Contains("Action seat.result_time", code, StringComparison.Ordinal);
         Assert.Contains("SeatRead result_time", code, StringComparison.Ordinal);
+        Assert.Contains("SeatRead best_lap_time", code, StringComparison.Ordinal);
         Assert.Equal("line 4: show_time takes its label in quotes: show_time s, n, \"BEST\";",
             Error(File("0.7.60", "rule \"R\" { event lap(s); do { show_time s, 60, 3; } }\n")));
         Assert.Contains("seat.result_time", Error(File("0.7.60", "rule \"R\" { event lap(s); do { s.result_time = 1.5; } }\n")));

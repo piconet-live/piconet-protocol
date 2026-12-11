@@ -1,8 +1,8 @@
 // A fast lap contest (the community circuit's, 2026-12-09): a timed session in which the best single lap wins. Everyone
 // drives through everyone else, as in Ghost race, so nobody can block a lap; a wreck puts the machine back on the
 // course (restore on), and the session goes on. The places during the session are by each racer's best lap so far
-// (seat.best_lap: the fewest steps a lap took, the first from GO included), racers with no lap yet behind, by the race
-// order; at the clock (clock_limit, api 0.7.60) the places as they stand are the results. The clock ends without the
+// (seat.best_lap_time: the game's own best lap, in thousandths, as its lap list at the top right times it, the first
+// from GO included), racers with no lap yet behind, by the race order; at the clock (clock_limit, api 0.7.60) the places as they stand are the results. The clock ends without the
 // game's tick each second of its last ten (clock_beeps off). "Boost from the start": boosting on the first lap
 // (boost_start, Quick Play's way); off by default, the game's own.
 //
@@ -54,10 +54,10 @@ rule "Clock and best lap in place of the race time" {
 rule "Best lap shown" {
   // a lap time, as the race time is drawn (01'03"456), from the first lap on; the results' time column the same
   event each seat;
-  while race.started and seat.best_lap > 0;
+  while race.started and seat.best_lap_time > 0;
   do {
-    show_time seat, seat.best_lap, "BEST";
-    seat.result_time = seat.best_lap;
+    show_time seat, seat.best_lap_time, "BEST";
+    seat.result_time = seat.best_lap_time;
   }
 }
 
@@ -66,7 +66,7 @@ rule "Places by best lap" {
   while race.started;
   do {
     int n = 1;
-    for each seat by seat.best_lap == 0, seat.best_lap, standing { seat.place = n; n += 1; }
+    for each seat by seat.best_lap_time == 0, seat.best_lap_time, standing { seat.place = n; n += 1; }
   }
 }
 
@@ -74,7 +74,7 @@ seat int best_lap_ms;          // the board's: the best lap in thousandths
 
 rule "Best lap on the board" {
   event lap(s);
-  do { s.best_lap_ms = s.best_lap * 1000 / 60; }
+  do { s.best_lap_ms = s.best_lap_time; }
 }
 
 board seat best_lap_ms "Best lap (ms)";

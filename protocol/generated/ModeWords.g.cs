@@ -530,6 +530,8 @@ public enum ModeSeatRead : byte
     SpinAttacks = 101,
     /// <summary><c>result_time</c></summary>
     ResultTime = 102,
+    /// <summary><c>best_lap_time</c></summary>
+    BestLapTime = 103,
 }
 
 /// <summary>A read of the race (protocol/modes.toml).</summary>
@@ -1110,6 +1112,7 @@ public static partial class ModeWords
         ("side_attacks", ModeSeatRead.SideAttacks, ModeType.Bool),
         ("spin_attacks", ModeSeatRead.SpinAttacks, ModeType.Bool),
         ("result_time", ModeSeatRead.ResultTime, ModeType.Int),
+        ("best_lap_time", ModeSeatRead.BestLapTime, ModeType.Int),
     ];
 
     /// <summary>The reads of the race (<c>race.NAME</c>): name, id, type.</summary>
@@ -1338,6 +1341,7 @@ public static partial class ModeWords
             [ModeSeatRead.SideAttacks] = 3,
             [ModeSeatRead.SpinAttacks] = 3,
             [ModeSeatRead.ResultTime] = 3,
+            [ModeSeatRead.BestLapTime] = 3,
         };
 
     /// <summary>The reads of the race that arrived after rule set 1, and the rule set each arrived in.</summary>

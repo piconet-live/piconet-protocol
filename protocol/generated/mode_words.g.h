@@ -405,7 +405,8 @@ enum Seat : std::uint8_t
   SEAT_SIDEATTACKS = 100,  // side_attacks
   SEAT_SPINATTACKS = 101,  // spin_attacks
   SEAT_RESULTTIME = 102,  // result_time
-  SEAT_COUNT = 103,
+  SEAT_BESTLAPTIME = 103,  // best_lap_time
+  SEAT_COUNT = 104,
 };
 
 // a read of the race (OP_RACEREAD)
@@ -664,6 +665,7 @@ constexpr int SeatSince(std::uint8_t seat)
     case SEAT_SIDEATTACKS: return 3;
     case SEAT_SPINATTACKS: return 3;
     case SEAT_RESULTTIME: return 3;
+    case SEAT_BESTLAPTIME: return 3;
     default: return 1;
   }
 }
